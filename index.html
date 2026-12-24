@@ -68,21 +68,21 @@
       <li>เปิดแอปจากไอคอนรูปบ้าน</li>
     </ol>
   </section>
-  <a class="btn plain" id="open" hidden rel="noreferrer">เปิดแอป</a>
+  <a class="btn plain" id="open" hidden rel="noreferrer">เปิดแอปโดยไม่ติดตั้ง</a>
   <p class="note" id="keep" hidden>ลิงก์นี้เป็นของแอดมิน อย่าส่งต่อให้คนอื่น</p>
   <section id="bad" hidden>ลิงก์ไม่ครบ ขอลิงก์ใหม่จากแอดมิน แล้วเปิดอีกครั้ง</section>
 </main>
 <script>
 (function () {
-  // ลิงก์: หน้านี้#<รหัสการติดตั้ง>.<คีย์แอป> · ส่วนหลัง # ไม่ถูกส่งไปที่เซิร์ฟเวอร์ และเปิดได้เฉพาะแอปบน script.google.com
+  // ลิงก์: หน้านี้#<รหัสการติดตั้ง>.<คีย์แอป> · ส่วนหลัง # ไม่ถูกส่งไปที่เซิร์ฟเวอร์ · ตัวแอปอยู่ที่ app.html ในเว็บเดียวกัน (ไม่มีแถบของ Google/Safari)
   function show(id) { document.getElementById(id).hidden = false; }
   function start() {
     var m = /^#([A-Za-z0-9_-]{20,120})\.([A-Za-z0-9]{16,64})$/.exec(location.hash);
     if (!m) { show('bad'); return; }
-    var url = 'https://script.google.com/macros/s/' + m[1] + '/exec?view=app&key=' + m[2];
+    var url = 'app.html' + location.hash;
     var installed = navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
-    var a = document.getElementById('open'); a.href = url;
-    if (installed) { show('open'); document.getElementById('sub').textContent = 'กำลังเปิดแอป'; location.href = url; return; }
+    var a = document.getElementById('open'); a.href = url; show('open');
+    if (installed) { location.replace(url); return; }
     show('keep');
     var ua = navigator.userAgent;
     var ios = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
@@ -94,8 +94,6 @@
       if (!/openExternalBrowser/.test(location.search)) location.href = ext;
       return;
     }
-    // บนมือถือไม่มีปุ่มเปิดแอป: หน้าของแอปอยู่ที่ Google ถ้าเพิ่มลงหน้าจอจากหน้านั้นจะไม่ได้ไอคอนรูปบ้าน
-    if (!ios && !android) { a.target = '_blank'; show('open'); }
     if (ios || !android) show('ios');
     if (android || !ios) show('android');
   }

@@ -1,0 +1,895 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<title>บ้านแสนสุข</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data: blob:; connect-src https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'none'">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="บ้านแสนสุข">
+<link rel="apple-touch-icon" sizes="180x180" href="icon-180.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<script>
+// ลิงก์: app.html#<รหัสการติดตั้ง>.<คีย์แอป>
+var LINK = /^#([A-Za-z0-9_-]{20,120})\.([A-Za-z0-9]{16,64})$/.exec(location.hash) || [];
+if (window.top !== window.self) { LINK = []; document.documentElement.hidden = true; } // กันเว็บอื่นเอาหน้านี้ไปซ้อนหลอกให้ใส่รหัส
+// แทน google.script.run ของ Apps Script ด้วยการเรียกบอทตรงๆ (text/plain = ไม่ต้องขออนุญาตข้ามเว็บก่อน)
+var google = { script: { get run() {
+  var ok, bad, r = { withSuccessHandler: function (f) { ok = f; return r; }, withFailureHandler: function (f) { bad = f; return r; } };
+  ['appOpen', 'appSetPin'].forEach(function (fn) {
+    r[fn] = function () {
+      fetch('https://script.google.com/macros/s/' + LINK[1] + '/exec?view=app', { method: 'POST', credentials: 'omit', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ fn: fn, args: [].slice.call(arguments) }) })
+        .then(function (x) { if (!x.ok) throw new Error(x.status); return x.text(); })
+        .then(function (t) { JSON.parse(t); return t; })
+        .then(ok, bad);
+    };
+  });
+  return r;
+} } };
+</script>
+<base target="_top">
+<meta charset="utf-8">
+<style>
+  :root {
+    color-scheme: light;
+    --page: #f9f9f9; --card: #ffffff; --ink: #191919; --ink2: #666666; --line: #e7e7e7; --axis: #c2c2c2;
+    --bar: #257de0; --track: #e3e9f0; --pick: #257de0; --pick-bg: #edf4fd; --warn-bg: #fff4d6; --warn-ink: #6b4a00;
+    --go: #1a63b8;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      color-scheme: dark;
+      --page: #0b0b0b; --card: #191919; --ink: #efefef; --ink2: #9c9c9c; --line: #303030; --axis: #474747;
+      --bar: #338ced; --track: #2b333c; --pick: #338ced; --pick-bg: #1c2836; --warn-bg: #3a2e10; --warn-ink: #f6d58a;
+      --go: #1f6cc4;
+    }
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { margin: 0; background: var(--page); color: var(--ink); font: 16px/1.5 system-ui, -apple-system, "Segoe UI", "Noto Sans Thai", sans-serif; }
+  main { max-width: 760px; margin: 0 auto; padding: 16px 16px 48px; }
+  button, input, select { font: inherit; color: inherit; }
+  button { cursor: pointer; }
+  :focus-visible { outline: 2px solid var(--pick); outline-offset: 2px; }
+  header { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; justify-content: space-between; }
+  h1 { font-size: 20px; margin: 0; }
+  select, input[type=search] { min-height: 44px; padding: 0 12px; border: 1px solid var(--axis); border-radius: 8px; background: var(--card); min-width: 0; }
+  nav { display: grid; grid-template-columns: repeat(4, 1fr); margin: 12px 0 0; border-bottom: 1px solid var(--line); }
+  nav button { min-height: 48px; padding: 0 2px; font-size: 15px; white-space: nowrap; background: none; border: 0; border-bottom: 3px solid transparent; color: var(--ink2); }
+  nav button[aria-selected=true] { color: var(--ink); font-weight: 600; border-color: var(--pick); }
+  .hero { margin: 16px 0 4px; font-size: 40px; font-weight: 650; line-height: 1.15; overflow-wrap: anywhere; }
+  .hero small { font-size: 18px; font-weight: 400; color: var(--ink2); }
+  .sub { color: var(--ink2); margin: 0 0 16px; }
+  .meter { height: 10px; border-radius: 5px; background: var(--track); overflow: hidden; margin: 8px 0 10px; }
+  .meter div { height: 100%; background: var(--bar); }
+  .sites { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .site:first-child { grid-column: 1 / -1; }
+  @media (min-width: 700px) { .sites { grid-template-columns: repeat(5, 1fr); } .site:first-child { grid-column: auto; } }
+  .site { text-align: left; background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; min-height: 44px; }
+  .site[aria-pressed=true], .chip[aria-pressed=true] { border-color: var(--pick); background: var(--pick-bg); box-shadow: inset 0 0 0 1px var(--pick); }
+  .site b { display: block; font-size: 18px; font-variant-numeric: tabular-nums; }
+  .site span { display: block; font-size: 14px; color: var(--ink2); }
+  .tools { display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0 8px; }
+  .tools > * { flex: 1 1 150px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0 8px; }
+  .chip { min-height: 44px; padding: 4px 12px; border: 1px solid var(--axis); border-radius: 22px; background: var(--card); font-size: 15px; }
+  .note { background: var(--warn-bg); color: var(--warn-ink); border-radius: 10px; padding: 10px 12px; margin: 8px 0; font-size: 15px; }
+  .note summary { cursor: pointer; }
+  .note p { margin: 6px 0 0; }
+  h2 { font-size: 16px; margin: 20px 0 6px; }
+  .list { background: var(--card); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+  .row { display: grid; grid-template-columns: 68px 1fr 116px; gap: 12px; align-items: center; width: 100%; min-height: 52px; padding: 6px 12px; background: none; border: 0; text-align: left; }
+  .item + .item { border-top: 1px solid var(--line); }
+  .row:hover { background: var(--pick-bg); }
+  .row.wide { grid-template-columns: 68px 1fr auto; }
+  .no { font-weight: 600; white-space: nowrap; }
+  .bar { height: 10px; border-radius: 0 4px 4px 0; background: var(--bar); min-width: 2px; }
+  .amt { text-align: right; font-variant-numeric: tabular-nums; }
+  .amt span, .state span { display: block; font-size: 14px; color: var(--ink2); }
+  .state { font-size: 15px; }
+  .none { color: var(--ink2); font-size: 15px; }
+  .detail { padding: 4px 12px 14px; }
+  .detail p { margin: 0 0 8px; color: var(--ink2); font-size: 15px; }
+  table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; font-size: 15px; }
+  th { text-align: left; font-weight: 400; color: var(--ink2); padding: 4px 0; }
+  td { padding: 6px 0; border-top: 1px solid var(--line); }
+  th:nth-child(n+3), td:nth-child(n+3) { text-align: right; white-space: nowrap; padding-left: 10px; }
+  td:nth-child(2) { width: 40%; padding-left: 10px; }
+  .btn { min-height: 44px; padding: 0 16px; border: 1px solid var(--axis); border-radius: 8px; background: var(--card); display: inline-flex; align-items: center; justify-content: center; text-decoration: none; color: inherit; }
+  .btn.main { background: var(--go); border-color: var(--go); color: #fff; font-weight: 600; }
+  .acts { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
+  .acts .btn { flex: 1 1 auto; }
+  .doc { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 16px; }
+  .doc .d-site { color: var(--ink2); font-size: 14px; }
+  .doc h2 { font-size: 20px; margin: 0; }
+  .doc h3 { font-size: 15px; margin: 16px 0 2px; }
+  .ln { display: flex; justify-content: space-between; gap: 12px; padding: 7px 0; border-bottom: 1px solid var(--line); }
+  .ln span:last-child { font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .ln small { display: block; color: var(--ink2); font-size: 13px; }
+  .ln.sum { font-weight: 650; font-size: 19px; border-bottom: 0; padding-top: 12px; }
+  .d-foot { margin: 6px 0 0; color: var(--ink2); font-size: 14px; }
+  .d-pay { margin: 12px 0 0; padding: 12px; border-radius: 8px; background: var(--pick-bg); text-align: center; }
+  .d-pay b { display: block; font-size: 22px; }
+  .tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  @media (min-width: 700px) { .tiles { grid-template-columns: repeat(4, 1fr); } .cards { grid-template-columns: 1fr 1fr; } }
+  .tile { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; }
+  .tile b { display: block; font-size: 20px; }
+  .tile span { display: block; font-size: 14px; color: var(--ink2); }
+  .panel { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 12px; }
+  .cmp { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 12px; padding: 6px 0; }
+  .cmp b { font-weight: 600; font-variant-numeric: tabular-nums; }
+  .cmp .two { grid-column: 1 / -1; display: flex; gap: 2px; height: 12px; }
+  .two i { display: block; height: 100%; min-width: 2px; background: var(--axis); }
+  .two i:first-child, .key i.in { background: var(--bar); }
+  .two i:last-child { border-radius: 0 4px 4px 0; }
+  .month { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; width: 100%; min-height: 48px; align-items: center; padding: 10px 12px; background: none; border: 0; text-align: left; }
+  button.month:hover { background: var(--pick-bg); }
+  .month b { font-weight: 600; font-variant-numeric: tabular-nums; }
+  .month.off, .month.off b { color: var(--ink2); font-weight: 400; }
+  .month .two { grid-column: 1 / -1; display: flex; gap: 2px; height: 12px; }
+  .key { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 14px; color: var(--ink2); margin: 0 0 6px; }
+  .key i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; background: var(--axis); margin-right: 6px; vertical-align: -1px; }
+  .cards { display: grid; gap: 12px; align-items: start; }
+  .card { min-width: 0; background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 14px; }
+  .card h3 { font-size: 18px; margin: 0; }
+  .card .big { font-size: 26px; font-weight: 650; line-height: 1.3; }
+  .card .big small { font-size: 15px; font-weight: 400; color: var(--ink2); }
+  .card p { margin: 0 0 6px; font-size: 15px; color: var(--ink2); }
+  .card details { margin: 8px 0 0; font-size: 15px; }
+  .card summary { cursor: pointer; min-height: 32px; }
+  dialog { border: 0; border-radius: 12px; padding: 16px; width: min(560px, calc(100vw - 24px)); max-height: calc(100vh - 24px); background: var(--card); color: var(--ink); }
+  dialog::backdrop { background: rgba(0,0,0,.6); }
+  dialog img { display: block; width: 100%; border: 1px solid var(--line); border-radius: 8px; }
+  dialog p { margin: 0 0 10px; }
+  footer { color: var(--ink2); font-size: 14px; margin-top: 20px; }
+  @media print {
+    :root { color-scheme: light; --page: #fff; --card: #fff; --ink: #000; --ink2: #444; --line: #ccc; --pick-bg: #f2f2f2; }
+    header, nav, #sites, .noprint, footer { display: none !important; }
+    main { padding: 0; } .doc { border: 0; padding: 0; } .ln { break-inside: avoid; }
+  }
+  .lock { max-width: 320px; margin: 18vh auto 0; text-align: center; }
+  .lock input { width: 100%; min-height: 56px; margin: 12px 0; text-align: center; font-size: 28px; letter-spacing: .4em; border: 1px solid var(--axis); border-radius: 10px; background: var(--card); -webkit-text-security: disc; }
+  .lock .btn { width: 100%; }
+</style>
+</head>
+<body>
+<form class="lock" id="lock" hidden autocomplete="off">
+  <h1>บ้านแสนสุข</h1>
+  <label for="pin">ใส่รหัส 6 ตัว</label>
+  <input id="pin" type="tel" inputmode="numeric" maxlength="6" autocomplete="off">
+  <button class="btn main" id="enter">เข้าแอป</button>
+  <p class="note" id="lockMsg" role="alert" hidden></p>
+</form>
+<form class="lock" id="newPin" hidden autocomplete="off">
+  <h1>ตั้งรหัสใหม่</h1>
+  <p>ใช้รหัสเดียวกันทุกแอดมิน รหัสเดิมจะใช้ไม่ได้</p>
+  <label for="pin1">รหัสใหม่ 6 ตัว</label>
+  <input id="pin1" type="tel" inputmode="numeric" maxlength="6" autocomplete="off">
+  <label for="pin2">พิมพ์อีกครั้ง</label>
+  <input id="pin2" type="tel" inputmode="numeric" maxlength="6" autocomplete="off">
+  <button class="btn main" id="savePin">บันทึกรหัส</button>
+  <button type="button" class="btn" id="cancelPin" hidden style="margin-top:8px">ยกเลิก</button>
+  <p class="note" id="newMsg" role="alert" hidden></p>
+</form>
+<main id="app" hidden>
+  <header>
+    <h1 id="name"></h1>
+    <select id="period" aria-label="เลือกรอบบิล"></select>
+  </header>
+  <nav role="tablist" aria-label="เมนู">
+    <button type="button" role="tab" data-tab="dash">ภาพรวม</button>
+    <button type="button" role="tab" data-tab="elec">ค่าไฟ</button>
+    <button type="button" role="tab" data-tab="pay">การจ่ายเงิน</button>
+    <button type="button" role="tab" data-tab="bill">บิลสรุป</button>
+  </nav>
+  <button type="button" class="btn noprint" id="back" hidden style="margin-top:12px">‹ กลับหน้าภาพรวม</button>
+  <div id="sample" class="note noprint" hidden></div>
+  <div id="head" class="noprint">
+    <p class="hero" id="total"></p>
+    <div class="meter" id="meter" hidden><div></div></div>
+    <p class="sub" id="sub"></p>
+  </div>
+  <h2 id="pickSite" class="noprint" hidden>เลือกที่พัก</h2>
+  <div class="sites" id="sites"></div>
+  <div id="body"></div>
+  <footer id="foot"></footer>
+  <div class="acts noprint" id="more" hidden><button type="button" class="btn" id="reload">โหลดข้อมูลล่าสุด</button><button type="button" class="btn" id="changePin">เปลี่ยนรหัสเข้าแอป</button></div>
+</main>
+<dialog id="pic" aria-label="รูปบิล">
+  <p>กดค้างที่รูปเพื่อบันทึกหรือส่งต่อ</p>
+  <img id="picImg" alt="">
+  <div class="acts"><a class="btn main" id="picSave" download>บันทึกรูป</a><button type="button" class="btn" id="picClose">ปิด</button></div>
+</dialog>
+<script>
+function startApp(D) {
+  var $ = function (id) { return document.getElementById(id); };
+  var el = function (tag, cls, text) { var n = document.createElement(tag); if (cls) n.className = cls; if (text !== undefined) n.textContent = text; return n; };
+  var baht = function (n) { return n.toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); };
+  var money = function (n) { return n.toLocaleString('th-TH', { minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 }); };
+  var num = function (n) { return n.toLocaleString('th-TH', { maximumFractionDigits: 2 }); };
+  var own = function (o, k) { return Object.prototype.hasOwnProperty.call(o, k); };
+  var has = function (r, p) { return own(r.v, p); };
+  var ICON = { paid: '✅', review: '🔎', sent: '⏳', ready: '📝', none: '⚠️' };
+  var NAME = { paid: 'จ่ายแล้ว', review: 'รอตรวจสลิป', sent: 'ค้างจ่าย', ready: 'ยังไม่ส่งบิล', none: 'ข้อมูลไม่ครบ' };
+  var ORDER = ['sent', 'review', 'paid', 'ready', 'none'];
+  var firstWithData = D.periods.filter(function (p) {
+    return D.rooms.some(function (r) { return has(r, p.id) || (r.b[p.id] && r.b[p.id].st !== 'none'); });
+  })[0];
+  var st = { tab: 'dash', period: (firstWithData || D.periods[0]).id, site: null, q: '', sort: 'room', open: null, only: '', room: '', view: null, year: '', month: null }; // view = { id } ที่กำลังดูยอดรายเดือน (id null = ทุกที่)
+  var shut = null; // ปิดห้องที่กางอยู่
+
+  var inSite = function (id) { return D.rooms.filter(function (r) { return id === null || r.s === id; }); };
+  var periodOf = function (id) { return D.periods.filter(function (p) { return p.id === id; })[0]; };
+  var siteOf = function (id) { return D.sites.filter(function (s) { return s.id === id; })[0]; };
+  var idOf = function (r) { return r.s + '|' + r.no; };
+  var satang = function (n) { return Math.round(n * 100) / 100; };
+
+  function elecSum(rooms, period) {
+    period = period || st.period;
+    var s = { a: 0, u: 0, n: 0, miss: [] };
+    rooms.forEach(function (r) {
+      if (!has(r, period)) { if (!r.off) s.miss.push(r); return; }
+      s.n++; s.a += r.v[period].a; s.u += r.v[period].u || 0;
+    });
+    return s;
+  }
+  /** แยกตามสถานะ: n = จำนวนห้อง, t = บาท · all = ยอดบิลที่คิดได้แล้วทั้งหมด */
+  function paySum(rooms, period) {
+    var s = { all: 0, n: 0 };
+    ORDER.forEach(function (k) { s[k] = { n: 0, t: 0 }; });
+    rooms.forEach(function (r) {
+      var b = r.b[period];
+      if (!b) return;
+      s.n++; s[b.st].n++;
+      if (b.st !== 'none') { s[b.st].t = satang(s[b.st].t + b.t); s.all = satang(s.all + b.t); }
+    });
+    return s;
+  }
+
+  function drawSites() {
+    var box = $('sites'); box.textContent = '';
+    [{ id: null, name: 'ทุกที่' }].concat(D.sites).forEach(function (s) {
+      var b = el('button', 'site'), top, sub; b.type = 'button';
+      b.setAttribute('aria-pressed', String(st.site === s.id));
+      if (st.tab === 'elec') {
+        var x = elecSum(inSite(s.id));
+        top = x.n ? baht(x.a) : '–'; sub = x.n ? num(x.u) + ' หน่วย · ' + x.n + ' ห้อง' : 'ยังไม่มีบิล';
+      } else {
+        var y = paySum(inSite(s.id), st.period);
+        if (st.tab === 'pay') { top = y.paid.n + '/' + y.n + ' ห้อง'; sub = 'รับแล้ว ' + money(y.paid.t); }
+        else { top = y.n - y.none.n ? money(y.all) : '–'; sub = 'มีบิล ' + (y.n - y.none.n) + '/' + y.n + ' ห้อง'; }
+      }
+      b.append(el('span', '', s.name), el('b', '', top), el('span', '', sub));
+      b.onclick = function () { st.site = s.id; st.open = null; st.room = ''; draw(); };
+      box.append(b);
+    });
+  }
+
+  /** แถวห้องที่กดกางรายละเอียดได้ */
+  function rowOf(r, cells, makeDetail) {
+    var id = idOf(r), item = el('div', 'item'), b = el('button', 'row'), d = null; b.type = 'button';
+    b.setAttribute('aria-expanded', 'false');
+    b.append(el('span', 'no', r.no)); cells.forEach(function (c) { b.append(c); });
+    var close = function () { d.remove(); d = null; b.setAttribute('aria-expanded', 'false'); st.open = shut = null; };
+    var open = function () {
+      if (shut) shut();
+      d = makeDetail(r); item.append(d); b.setAttribute('aria-expanded', 'true'); st.open = id; shut = close;
+    };
+    b.onclick = function () { if (d) close(); else open(); };
+    item.append(b);
+    if (st.open === id) open();
+    return item;
+  }
+
+  function grouped(box, rooms, makeRow) {
+    D.sites.forEach(function (s) {
+      var rs = rooms.filter(function (r) { return r.s === s.id; });
+      if (!rs.length) return;
+      box.append(el('h2', '', s.name));
+      var l = el('div', 'list'); rs.forEach(function (r) { l.append(makeRow(r)); }); box.append(l);
+    });
+  }
+
+  function searchBox(redraw) {
+    var q = el('input'); q.type = 'search'; q.placeholder = 'ค้นหาเลขห้อง'; q.autocomplete = 'off';
+    q.setAttribute('aria-label', 'ค้นหาเลขห้อง'); q.value = st.q;
+    q.oninput = function () { st.q = this.value; redraw(); };
+    return q;
+  }
+  var matches = function (r) { return r.no.indexOf(st.q.replace(/\s/g, '')) >= 0; };
+
+  /* ---------- ภาพรวม ---------- */
+
+  /** บิลเดือนอื่นที่ส่งแล้วยังไม่ได้รับเงิน */
+  function oldDebts(rooms) {
+    var out = [];
+    D.periods.forEach(function (q) {
+      if (q.id === st.period) return;
+      rooms.forEach(function (r) { var b = r.b[q.id]; if (b && (b.st === 'sent' || b.st === 'review')) out.push({ r: r, p: q, b: b }); });
+    });
+    return out;
+  }
+  var debtSum = function (list) { return satang(list.reduce(function (s, o) { return s + o.b.t; }, 0)); };
+
+  /** ยอดแต่ละรายการ + จำนวนห้องที่มีข้อมูลแล้ว (นับห้องที่ข้อมูลยังไม่ครบด้วย) */
+  function kindSum(rooms, period) {
+    var k = {};
+    rooms.forEach(function (r) {
+      r.b[period].L.forEach(function (l) {
+        var x = k[l[0]] = k[l[0]] || { n: 0, t: 0 };
+        x.t = satang(x.t + l[3]); if (l[0] !== 'rent' || l[3] > 0) x.n++;
+      });
+    });
+    return k;
+  }
+
+  /** หน่วยไฟเทียบเดือนก่อน เฉพาะห้องที่มีบิลทั้งสองเดือน */
+  function elecChange(rooms) {
+    var i = D.periods.map(function (p) { return p.id; }).indexOf(st.period), prev = D.periods[i + 1], a = 0, b = 0;
+    if (!prev || prev.label !== periodOf(st.period).bill) return ''; // ต้องเป็นเดือนติดกัน
+    rooms.forEach(function (r) { if (has(r, st.period) && has(r, prev.id)) { a += r.v[st.period].u || 0; b += r.v[prev.id].u || 0; } });
+    if (!b) return '';
+    var c = Math.round((a - b) / b * 100);
+    return c === 0 ? 'เท่าเดือนก่อน' : (c > 0 ? 'เพิ่มขึ้น ' : 'ลดลง ') + Math.abs(c) + '% จากเดือนก่อน';
+  }
+
+  function twoBar(inn, rest, top) {
+    var t = el('div', 'two');
+    [inn, rest].forEach(function (v) { if (v > 0) { var i = el('i'); i.style.width = (v / top * 100) + '%'; if (v === rest && !inn) i.style.background = 'var(--axis)'; t.append(i); } });
+    return t;
+  }
+  function cmpRow(box, name, value, bar) { var n = el('div', 'cmp'); n.append(el('span', '', name), el('b', '', value), bar); box.append(n); }
+  function key(box) {
+    var k = el('div', 'key'), a = el('span'), b = el('span'), i = el('i', 'in');
+    a.append(i, 'รับแล้ว'); b.append(el('i'), 'ยังไม่ได้รับ'); k.append(a, b); box.append(k);
+  }
+
+  /* ---------- ยอดรายเดือนของที่พัก ---------- */
+
+  var MONTHS = ['มกราคม', 'กุมภาพันธ์', 'มีนาคม', 'เมษายน', 'พฤษภาคม', 'มิถุนายน', 'กรกฎาคม', 'สิงหาคม', 'กันยายน', 'ตุลาคม', 'พฤศจิกายน', 'ธันวาคม'];
+  function monthsButton(id, text) {
+    var b = el('button', 'btn main', text); b.type = 'button';
+    b.onclick = function () { st.view = { id: id }; st.year = st.period.slice(0, 4); st.month = null; draw(); scrollTo(0, 0); };
+    return b;
+  }
+
+  function monthDetail(rooms, p, x, e) {
+    var d = el('div', 'detail'), k = kindSum(rooms, p.id);
+    [['rent', 'ค่าเช่า'], ['elec', 'ค่าไฟ'], ['water', 'ค่าน้ำ'], ['internet', 'ค่าอินเทอร์เน็ต'], ['other', 'ค่าอื่นๆ']].forEach(function (o) {
+      var v = k[o[0]]; if (!v || !v.n) return;
+      linesInto(d, [['', o[1], v.n + ' ห้อง' + (o[0] === 'elec' ? ' · บิลไฟเดือน' + p.bill + (e.n ? ' ' + num(e.u) + ' หน่วย' : '') : ''), v.t]]);
+    });
+    if (x.all > 0) {
+      var t = el('div', 'ln sum'); t.append(el('span', '', 'ยอดบิล'), el('span', '', money(x.all) + ' บาท')); d.append(t);
+      linesInto(d, ['paid', 'review', 'sent', 'ready'].filter(function (o) { return x[o].n; }).map(function (o) { return ['', ICON[o] + ' ' + NAME[o] + ' ' + x[o].n + ' ห้อง', '', x[o].t]; }));
+    }
+    if (x.none.n) d.append(el('p', 'd-foot', (x.all > 0 ? 'ยอดบิลไม่รวม ' : 'ยังไม่มียอดบิล เพราะข้อมูลไม่ครบ ') + x.none.n + ' ห้อง' + (x.all > 0 ? 'ที่ข้อมูลไม่ครบ' : '')));
+    var acts = el('div', 'acts');
+    [['pay', 'ดูรายห้อง'], ['bill', 'ทำบิลสรุป']].forEach(function (o) {
+      var b = el('button', 'btn', o[1]); b.type = 'button';
+      b.onclick = function () { var id = st.view.id; go(o[0]); st.site = id; st.period = p.id; $('period').value = p.id; draw(); scrollTo(0, 0); };
+      acts.append(b);
+    });
+    d.append(acts);
+    return d;
+  }
+
+  function drawMonths(box) {
+    var id = st.view.id, all = inSite(id), years = [], sum = { all: 0, paid: 0, sent: 0, review: 0, ready: 0 };
+    D.periods.forEach(function (p) { var y = p.id.slice(0, 4); if (years.indexOf(y) < 0) years.push(y); });
+    var list = MONTHS.map(function (name, i) {
+      var p = periodOf(st.year + '-' + (i < 9 ? '0' : '') + (i + 1)), o = { name: name, p: p };
+      if (!p) return o;
+      o.rooms = all.filter(function (r) { return r.b[p.id]; }); o.x = paySum(o.rooms, p.id); o.e = elecSum(all, p.id);
+      sum.all = satang(sum.all + o.x.all);
+      ['paid', 'sent', 'review', 'ready'].forEach(function (k) { sum[k] = satang(sum[k] + o.x[k].t); });
+      return o;
+    });
+    $('total').append(sum.all > 0 ? money(sum.paid) : '–', ' ', el('small', '', 'บาท รับแล้วทั้งปี'));
+    if (sum.all > 0) { $('meter').hidden = false; $('meter').firstElementChild.style.width = (sum.paid / sum.all * 100) + '%'; }
+    $('sub').textContent = sum.all > 0 ? 'จากยอดบิลทั้งปี ' + money(sum.all) + ' บาท · รอรับ ' + money(satang(sum.sent + sum.review)) + ' บาท' + (sum.ready ? ' · ยังไม่ส่งบิล ' + money(sum.ready) + ' บาท' : '') : 'ปีนี้ยังไม่มีบิลที่ข้อมูลครบ';
+
+    var pick = el('div', 'tools'), sel = el('select'), yr = el('select');
+    sel.setAttribute('aria-label', 'เลือกที่พัก'); yr.setAttribute('aria-label', 'เลือกปี');
+    [{ id: null, name: 'ทุกที่' }].concat(D.sites).forEach(function (s, i) { var o = el('option', '', s.name); o.value = i; if (s.id === id) o.selected = true; sel.append(o); });
+    sel.onchange = function () { var i = Number(this.value); st.view = { id: i ? D.sites[i - 1].id : null }; draw(); };
+    years.forEach(function (y) { var o = el('option', '', 'ปี ' + (Number(y) + 543)); o.value = y; yr.append(o); });
+    yr.value = st.year; yr.onchange = function () { st.year = this.value; st.month = null; draw(); };
+    pick.append(sel, yr); box.append(pick);
+
+    var top = Math.max.apply(null, [1].concat(list.map(function (o) { return o.p ? o.x.all : 0; })));
+    if (sum.all > 0) key(box);
+    var wrap = el('div', 'list'), cur = null;
+    list.forEach(function (o, i) {
+      var item = el('div', 'item'), any = o.p && (o.x.all > 0 || o.e.n || o.rooms.some(function (r) { return r.b[o.p.id].L.length; }));
+      if (!any) { var n = el('div', 'month off'); n.append(el('span', '', o.name), el('b', '', '–')); item.append(n); wrap.append(item); return; }
+      var b = el('button', 'month'), d = null; b.type = 'button'; b.setAttribute('aria-expanded', 'false');
+      b.append(el('span', '', o.name), el('b', '', o.x.all > 0 ? money(o.x.all) : o.e.n ? 'ค่าไฟ ' + baht(o.e.a) : 'ข้อมูลไม่ครบ'));
+      if (o.x.all > 0) b.append(twoBar(o.x.paid.t, satang(o.x.all - o.x.paid.t), top));
+      var close = function () { d.remove(); d = null; b.setAttribute('aria-expanded', 'false'); st.month = cur = null; };
+      var open = function () { if (cur) cur(); d = monthDetail(o.rooms, o.p, o.x, o.e); item.append(d); b.setAttribute('aria-expanded', 'true'); st.month = i; cur = close; };
+      b.onclick = function () { if (d) close(); else open(); };
+      item.append(b); wrap.append(item);
+      if (st.month === i) open();
+    });
+    box.append(wrap, el('p', 'none', 'เดือนที่เป็นขีดคือยังไม่มีข้อมูลในชีต'));
+  }
+
+  function siteCard(s) {
+    var p = periodOf(st.period), all = inSite(s.id), rooms = all.filter(function (r) { return r.b[st.period]; });
+    var x = paySum(rooms, st.period), k = kindSum(rooms, st.period), e = elecSum(all), c = el('div', 'card');
+    var live = all.filter(function (r) { return !r.off; });
+    c.append(el('h3', '', s.name));
+    c.append(el('p', '', live.length + ' ห้อง · ยืนยันไลน์แล้ว ' + live.filter(function (r) { return r.line; }).length + ' ห้อง'));
+    if (x.all > 0) {
+      var big = el('div', 'big', money(x.paid.t)); big.append(' ', el('small', '', 'รับแล้ว จาก ' + money(x.all) + ' บาท')); c.append(big);
+      var m = el('div', 'meter'), f = el('div'); f.style.width = (x.paid.t / x.all * 100) + '%'; m.append(f); c.append(m); }
+    var state = ORDER.filter(function (o) { return x[o].n; }).map(function (o) { return ICON[o] + ' ' + NAME[o] + ' ' + x[o].n; });
+    if (state.length) c.append(el('p', '', state.join(' · ')));
+    if (p.late && x.sent.n) c.append(el('p', '', 'เกินกำหนด ' + p.due + ' แล้ว ' + money(x.sent.t) + ' บาท'));
+    var old = oldDebts(all);
+    if (old.length) c.append(el('p', '', 'ค้างจากเดือนอื่น ' + old.length + ' บิล ' + money(debtSum(old)) + ' บาท'));
+
+    [['rent', 'ค่าเช่า'], ['elec', 'ค่าไฟ'], ['water', 'ค่าน้ำ'], ['internet', 'ค่าอินเทอร์เน็ต'], ['other', 'ค่าอื่นๆ']].forEach(function (d) {
+      var v = k[d[0]], must = d[0] === 'rent' || d[0] === 'elec' || d[0] === 'water';
+      if (!v && !must) return;
+      var n = el('div', 'ln'), a = el('span', '', d[1]), sub = [];
+      if (must && rooms.length) sub.push('มีข้อมูล ' + (v ? v.n : 0) + '/' + rooms.length + ' ห้อง');
+      if (d[0] === 'elec' && e.n) { sub.push(num(e.u) + ' หน่วย'); var ch = elecChange(all); if (ch) sub.push(ch); }
+      if (sub.length) a.append(el('small', '', sub.join(' · ')));
+      n.append(a, el('span', '', v && v.n ? money(v.t) : '–')); c.append(n);
+    });
+    var t = el('div', 'ln sum'); t.append(el('span', '', 'ยอดบิล'), el('span', '', x.all > 0 ? money(x.all) + ' บาท' : '–')); c.append(t);
+    if (x.none.n && x.all > 0) c.append(el('p', '', 'ยอดบิลไม่รวม ' + x.none.n + ' ห้องที่ข้อมูลไม่ครบ'));
+
+    var acts = el('div', 'acts');
+    acts.append(monthsButton(s.id, 'ดูยอดรายเดือน'));
+    [['pay', 'ดูรายห้อง'], ['bill', 'ทำบิลสรุป']].forEach(function (o) {
+      var b = el('button', 'btn', o[1]); b.type = 'button';
+      b.onclick = function () { go(o[0]); st.site = s.id; draw(); scrollTo(0, 0); };
+      acts.append(b);
+    });
+    c.append(acts);
+    return c;
+  }
+
+  function drawDash(box) {
+    var p = periodOf(st.period), rooms = D.rooms.filter(function (r) { return r.b[st.period]; }), x = paySum(rooms, st.period), e = elecSum(D.rooms), old = oldDebts(D.rooms);
+    if (x.all > 0) {
+      $('total').append(money(x.paid.t), ' ', el('small', '', 'บาท รับแล้ว'));
+      $('meter').hidden = false; $('meter').firstElementChild.style.width = (x.paid.t / x.all * 100) + '%';
+      $('sub').textContent = Math.floor(x.paid.t / x.all * 100) + '% ของยอดบิลเดือน' + p.label + ' ' + money(x.all) + ' บาท';
+    } else {
+      $('total').append(e.n ? baht(e.a) : '–', ' ', el('small', '', 'บาท ค่าไฟ'));
+      $('sub').textContent = 'เดือน' + p.label + ' ยังไม่มีห้องที่ข้อมูลครบพอจะออกบิล จึงแสดงค่าไฟก่อน';
+    }
+    var tiles = el('div', 'tiles');
+    var tile = function (name, v, sub) { var t = el('div', 'tile'); t.append(el('span', '', name), el('b', '', v), el('span', '', sub)); tiles.append(t); };
+    tile('ค้างจ่าย', money(x.sent.t), x.sent.n + ' ห้อง' + (p.late && x.sent.n ? ' เกินกำหนด' : ''));
+    tile('รอตรวจสลิป', money(x.review.t), x.review.n + ' ห้อง');
+    tile('ค้างจากเดือนอื่น', money(debtSum(old)), old.length + ' บิล');
+    tile('ข้อมูลไม่ครบ', x.none.n + ' ห้อง', 'จาก ' + x.n + ' ห้อง');
+    box.append(tiles);
+
+    box.append(el('h2', '', x.all > 0 ? 'เทียบยอดบิลแต่ละที่ (บาท)' : 'เทียบค่าไฟแต่ละที่ (บาท)'));
+    var cmp = el('div', 'panel');
+    if (x.all > 0) key(cmp);
+    var rows = D.sites.map(function (s) { var y = paySum(inSite(s.id), st.period); return x.all > 0 ? { s: s, a: y.paid.t, b: satang(y.all - y.paid.t), t: y.all } : { s: s, a: elecSum(inSite(s.id)).a, b: 0, t: elecSum(inSite(s.id)).a }; });
+    var top = Math.max.apply(null, [1].concat(rows.map(function (r) { return r.t; })));
+    rows.forEach(function (r) { cmpRow(cmp, r.s.name, r.t ? (x.all > 0 ? money(r.t) : baht(r.t)) : 'ยังไม่มีข้อมูล', twoBar(r.a, r.b, top)); });
+    box.append(cmp);
+
+    box.append(el('h2', '', 'สรุปแต่ละที่'));
+    var cards = el('div', 'cards'); D.sites.forEach(function (s) { cards.append(siteCard(s)); }); box.append(cards);
+
+    var all = el('div', 'acts'); all.append(monthsButton(null, 'ดูยอดรายเดือน รวมทุกที่')); box.append(all);
+  }
+
+  /* ---------- ค่าไฟ ---------- */
+
+  function elecDetail(r) {
+    var d = el('div', 'detail');
+    var ps = D.periods.filter(function (p) { return has(r, p.id); });
+    if (!ps.length) { d.append(el('p', '', 'ยังไม่มีค่าไฟของห้องนี้ เมื่อบันทึกบิลแล้วจะแสดงที่นี่')); return d; }
+    var top = Math.max.apply(null, ps.map(function (p) { return r.v[p.id].a; })) || 1;
+    var t = el('table'), h = el('tr');
+    ['บิลไฟเดือน', '', 'หน่วย', 'บาท'].forEach(function (x) { h.append(el('th', '', x)); });
+    t.append(h);
+    ps.forEach(function (p) {
+      var v = r.v[p.id], tr = el('tr'), c = el('td'), b = el('div', 'bar');
+      b.style.width = (v.a / top * 100) + '%'; c.append(b);
+      tr.append(el('td', '', p.bill), c, el('td', '', v.u === null ? 'เหมา' : num(v.u)), el('td', '', baht(v.a)));
+      t.append(tr);
+    });
+    d.append(t);
+    if (ps.length === 1) d.append(el('p', '', 'มีข้อมูลเดือนเดียว เดือนต่อไปจะเห็นเทียบกัน'));
+    return d;
+  }
+
+  function drawElec(box) {
+    var p = periodOf(st.period), rooms = inSite(st.site), x = elecSum(rooms);
+    $('total').append(x.n ? baht(x.a) : '–', ' ', el('small', '', 'บาท'));
+    $('sub').textContent = !x.n ? 'ยังไม่มีบิลไฟเดือน' + p.bill : 'บิลไฟเดือน' + p.bill + ' · ' + num(x.u) + ' หน่วย · ' + x.n + ' ห้อง (เก็บรอบ' + p.label + ')';
+    var tools = el('div', 'tools'), sort = el('select'), list = el('div');
+    sort.setAttribute('aria-label', 'เรียงลำดับ');
+    [['room', 'เรียงตามห้อง'], ['high', 'ค่าไฟมากไปน้อย']].forEach(function (o) { var n = el('option', '', o[1]); n.value = o[0]; sort.append(n); });
+    sort.value = st.sort;
+    var top = Math.max.apply(null, [1].concat(rooms.map(function (r) { return has(r, st.period) ? r.v[st.period].a : 0; })));
+    var make = function (r) {
+      if (!has(r, st.period)) return rowOf(r, [el('span', 'none', 'ยังไม่มีบิล'), el('span', 'amt', '–')], elecDetail);
+      var v = r.v[st.period], w = el('span'), bar = el('div', 'bar'), a = el('span', 'amt', baht(v.a));
+      bar.style.width = (v.a / top * 100) + '%'; w.append(bar);
+      a.append(el('span', '', v.u === null ? 'เหมาจ่าย' : num(v.u) + ' หน่วย'));
+      return rowOf(r, [w, a], elecDetail);
+    };
+    var fill = function () {
+      shut = null; list.textContent = '';
+      var shown = rooms.filter(matches);
+      if (!shown.length) { list.append(el('p', 'none', 'ไม่พบห้อง "' + st.q + '"')); return; }
+      if (st.sort !== 'high') { grouped(list, shown, make); return; }
+      var val = function (r) { return has(r, st.period) ? r.v[st.period].a : -1; };
+      var l = el('div', 'list');
+      shown.slice().sort(function (a, b) { return val(b) - val(a); }).forEach(function (r) { l.append(make(r)); });
+      list.append(l);
+    };
+    sort.onchange = function () { st.sort = this.value; fill(); };
+    tools.append(searchBox(fill), sort);
+    box.append(tools);
+    if (x.miss.length) {
+      var d = el('details', 'note');
+      d.append(el('summary', '', '⚠️ ยังไม่มีบิล ' + x.miss.length + ' ห้อง'), el('p', '', x.miss.map(function (r) { return r.no; }).join(', ')));
+      box.append(d);
+    }
+    box.append(list); fill();
+  }
+
+  /* ---------- การจ่ายเงิน ---------- */
+
+  var isLate = function (b, p) { return b.st === 'sent' && p.late; };
+  function stateText(b, p) {
+    if (b.st === 'paid') return b.paid ? 'เมื่อ ' + b.paid : '';
+    if (b.st === 'none') return 'ขาด ' + b.miss.join(', ');
+    if (b.st === 'sent') return isLate(b, p) ? 'เกินกำหนด ' + p.due : 'ครบกำหนด ' + p.due;
+    if (b.st === 'review') return 'ตรวจสลิปแล้วกดยืนยันในไลน์';
+    return 'คิดยอดได้แล้ว';
+  }
+
+  function linesInto(box, L) {
+    L.forEach(function (x) {
+      var n = el('div', 'ln'), a = el('span', '', x[1]);
+      if (x[2]) a.append(el('small', '', x[2]));
+      n.append(a, el('span', '', money(x[3]))); box.append(n);
+    });
+  }
+
+  function payDetail(r) {
+    var b = r.b[st.period], d = el('div', 'detail');
+    if (b.st === 'none') d.append(el('p', '', 'ยังขาด ' + b.miss.join(', ') + ' จึงยังไม่มียอดรวม'));
+    linesInto(d, b.L);
+    if (b.st !== 'none') {
+      var n = el('div', 'ln sum'); n.append(el('span', '', 'รวม'), el('span', '', money(b.t) + ' บาท')); d.append(n);
+      if (b.sent) d.append(el('p', '', 'ส่งบิลเมื่อ ' + b.sent));
+      var acts = el('div', 'acts'), mk = el('button', 'btn main', 'ทำบิลสรุปห้องนี้'); mk.type = 'button';
+      mk.onclick = function () { go('bill'); st.site = r.s; st.room = idOf(r); draw(); scrollTo(0, 0); };
+      acts.append(mk);
+      if (b.slip) { var a = el('a', 'btn', 'ดูสลิป'); a.href = b.slip; a.target = '_blank'; a.rel = 'noopener'; acts.append(a); }
+      d.append(acts);
+    }
+    return d;
+  }
+
+  function drawPay(box) {
+    var p = periodOf(st.period), rooms = inSite(st.site).filter(function (r) { return r.b[st.period]; }), x = paySum(rooms, st.period);
+    var wait = satang(x.sent.t + x.review.t);
+    $('total').append(money(x.paid.t), ' ', el('small', '', 'บาท รับแล้ว'));
+    if (x.all > 0) { $('meter').hidden = false; $('meter').firstElementChild.style.width = (x.paid.t / x.all * 100) + '%'; }
+    $('sub').textContent = !x.n ? 'ไม่มีบิลของเดือน' + p.label
+      : x.all > 0 ? 'จากยอดบิลเดือน' + p.label + ' ' + money(x.all) + ' บาท · รอรับอีก ' + money(wait) + ' บาท' + (x.ready.n ? ' · ยังไม่ส่งบิล ' + money(x.ready.t) + ' บาท' : '')
+      : 'เดือน' + p.label + ' ยังไม่มีห้องที่ข้อมูลครบพอจะออกบิล';
+
+    var chips = el('div', 'chips');
+    [''].concat(ORDER.filter(function (k) { return x[k].n || st.only === k; })).forEach(function (k) {
+      var c = el('button', 'chip', k ? ICON[k] + ' ' + NAME[k] + ' ' + x[k].n : 'ทั้งหมด ' + x.n); c.type = 'button';
+      c.setAttribute('aria-pressed', String(st.only === k));
+      c.onclick = function () { st.only = k; st.open = null; draw(); };
+      chips.append(c);
+    });
+    box.append(chips);
+
+    var old = oldDebts(inSite(st.site));
+    if (old.length) {
+      var d = el('details', 'note');
+      d.append(el('summary', '', '⏳ เดือนอื่นยังค้างอีก ' + old.length + ' บิล รวม ' + money(debtSum(old)) + ' บาท'));
+      old.forEach(function (o) { d.append(el('p', '', o.r.no + ' · ' + o.p.label + ' · ' + money(o.b.t) + ' บาท' + (o.b.st === 'review' ? ' · รอตรวจสลิป' : ''))); });
+      box.append(d);
+    }
+
+    var tools = el('div', 'tools'), list = el('div');
+    var make = function (r) {
+      var b = r.b[st.period], s = el('span', 'state', ICON[b.st] + ' ' + NAME[b.st]);
+      var t = stateText(b, p); if (t) s.append(el('span', '', t));
+      var item = rowOf(r, [s, el('span', 'amt', b.st === 'none' ? '–' : money(b.t))], payDetail);
+      item.firstElementChild.classList.add('wide');
+      return item;
+    };
+    var fill = function () {
+      shut = null; list.textContent = '';
+      var shown = rooms.filter(function (r) { return matches(r) && (!st.only || r.b[st.period].st === st.only); });
+      if (!shown.length) { list.append(el('p', 'none', st.q ? 'ไม่พบห้อง "' + st.q + '"' : 'ไม่มีห้องในกลุ่มนี้')); return; }
+      grouped(list, shown, make);
+    };
+    tools.append(searchBox(fill)); box.append(tools, list); fill();
+  }
+
+  /* ---------- บิลสรุป ----------
+   * เอกสารหนึ่งใบ = { site, title, sub, parts: [{ h, rows: [[ชื่อ, รายละเอียด, ยอด]] }], sum: [ชื่อ, ยอด], foot: [], pay }
+   * ใช้ชุดเดียวกันทั้งบนจอ รูป และข้อความ ยอดจึงตรงกันเสมอ
+   */
+
+  function roomDoc(r) {
+    var p = periodOf(st.period), b = r.b[st.period], s = siteOf(r.s);
+    var doc = { site: s.name, title: b.st === 'paid' ? 'สรุปค่าเช่า' : 'ใบแจ้งค่าเช่า', sub: 'ห้อง ' + r.no + ' · ' + p.label,
+      parts: [{ h: '', rows: b.L.map(function (x) { return [x[1], x[2], money(x[3])]; }) }],
+      sum: ['รวมทั้งสิ้น', money(b.t) + ' บาท'], foot: [], pay: null };
+    if (b.st === 'paid') doc.foot.push('✅ ชำระแล้ว' + (b.paid ? ' เมื่อ ' + b.paid : ''));
+    else { doc.foot.push('กรุณาชำระภายใน ' + p.due); doc.pay = s.pay; }
+    return doc;
+  }
+
+  function siteDoc(rooms) {
+    var p = periodOf(st.period), x = paySum(rooms, st.period), kinds = {}, keys = [['rent', 'ค่าเช่า'], ['elec', 'ค่าไฟ'], ['water', 'ค่าน้ำ'], ['internet', 'ค่าอินเทอร์เน็ต'], ['other', 'ค่าอื่นๆ']];
+    var ok = rooms.filter(function (r) { return r.b[st.period].st !== 'none'; });
+    var parts = [], sumL = 0;
+    ok.forEach(function (r) { r.b[st.period].L.forEach(function (l) { kinds[l[0]] = satang((kinds[l[0]] || 0) + l[3]); sumL = satang(sumL + l[3]); }); });
+    var rows = keys.filter(function (k) { return kinds[k[0]]; }).map(function (k) { return [k[1], '', money(kinds[k[0]])]; });
+    if (satang(x.all - sumL)) rows.push(['ปัดเศษ', '', money(satang(x.all - sumL))]); // ยอดรวมปัดเป็นบาท แต่รายการย่อยมีสตางค์
+    parts.push({ h: 'แยกตามรายการ', rows: rows });
+    parts.push({ h: 'การรับเงิน', rows: ['paid', 'review', 'sent', 'ready'].filter(function (k) { return x[k].n; }).map(function (k) { return [NAME[k] + ' ' + x[k].n + ' ห้อง', '', money(x[k].t)]; }) });
+    D.sites.forEach(function (s) {
+      var rs = ok.filter(function (r) { return r.s === s.id; });
+      if (rs.length) parts.push({ h: st.site === null ? s.name : 'รายห้อง', rows: rs.map(function (r) { var b = r.b[st.period]; return ['ห้อง ' + r.no + ' · ' + NAME[b.st], '', money(b.t)]; }) });
+    });
+    var foot = ['ข้อมูล ณ ' + D.at + ' น.'];
+    if (x.none.n) foot.unshift('ยังไม่รวม ' + x.none.n + ' ห้องที่ข้อมูลไม่ครบ');
+    return { site: st.site === null ? D.name + ' ทุกที่' : siteOf(st.site).name, title: 'สรุปค่าเช่า', sub: p.label + ' · ' + ok.length + ' ห้อง',
+      parts: parts, sum: ['รวมทั้งหมด', money(x.all) + ' บาท'], foot: foot, pay: null };
+  }
+
+  function docView(doc) {
+    var v = el('div', 'doc');
+    v.append(el('div', 'd-site', doc.site), el('h2', '', doc.title), el('div', '', doc.sub));
+    doc.parts.forEach(function (g) {
+      if (g.h) v.append(el('h3', '', g.h));
+      g.rows.forEach(function (x) {
+        var n = el('div', 'ln'), a = el('span', '', x[0]);
+        if (x[1]) a.append(el('small', '', x[1]));
+        n.append(a, el('span', '', x[2])); v.append(n);
+      });
+    });
+    var t = el('div', 'ln sum'); t.append(el('span', '', doc.sum[0]), el('span', '', doc.sum[1])); v.append(t);
+    doc.foot.forEach(function (x) { v.append(el('p', 'd-foot', x)); });
+    if (doc.pay) {
+      var y = el('div', 'd-pay'); y.append(el('span', '', doc.pay.how), el('b', '', doc.pay.no));
+      if (doc.pay.name) y.append(el('span', '', 'ชื่อบัญชี ' + doc.pay.name));
+      v.append(y);
+    }
+    if (D.sample) v.append(el('p', 'd-foot', 'ตัวอย่าง ใช้เก็บเงินจริงไม่ได้'));
+    return v;
+  }
+
+  function docText(doc) {
+    var o = [doc.site, doc.title + ' ' + doc.sub];
+    doc.parts.forEach(function (g) {
+      o.push(''); if (g.h) o.push(g.h);
+      g.rows.forEach(function (x) { o.push(x[0] + ' ' + x[2] + (x[1] ? ' (' + x[1] + ')' : '')); });
+    });
+    o.push('', doc.sum[0] + ' ' + doc.sum[1]);
+    o = o.concat(doc.foot);
+    if (doc.pay) { o.push('', doc.pay.how, doc.pay.no); if (doc.pay.name) o.push('ชื่อบัญชี ' + doc.pay.name); }
+    if (D.sample) o.push('', 'ตัวอย่าง ใช้เก็บเงินจริงไม่ได้');
+    return o.join('\n');
+  }
+
+  /** วาดเอกสารเป็นรูป PNG (พื้นขาวเสมอ) — วัดความสูงรอบแรก แล้ววาดจริงรอบสอง */
+  function docImage(doc) {
+    var W = 720, M = 44, F = ' system-ui, -apple-system, "Segoe UI", "Noto Sans Thai", sans-serif';
+    var cv = document.createElement('canvas'), g = cv.getContext('2d');
+    var pass = function (paint) {
+      var y = 40;
+      var put = function (s, x, size, color, weight, align) {
+        g.font = (weight || 400) + ' ' + size + 'px' + F; g.fillStyle = color; g.textAlign = align || 'left';
+        if (paint) g.fillText(s, x, y);
+      };
+      var wrap = function (s, size, width) { // ตัดบรรทัดตามช่องว่าง
+        g.font = '400 ' + size + 'px' + F;
+        var out = [], cur = '';
+        s.split(' ').forEach(function (w) { var t = cur ? cur + ' ' + w : w; if (cur && g.measureText(t).width > width) { out.push(cur); cur = w; } else cur = t; });
+        out.push(cur); return out;
+      };
+      var rule = function () { if (paint) { g.fillStyle = '#dddddd'; g.fillRect(M, y, W - 2 * M, 1); } };
+      g.textBaseline = 'alphabetic';
+      y += 20; put(doc.site, M, 22, '#666666');
+      y += 46; put(doc.title, M, 36, '#191919', 700);
+      y += 38; put(doc.sub, M, 26, '#191919');
+      y += 24; rule();
+      doc.parts.forEach(function (p) {
+        if (p.h) { y += 46; put(p.h, M, 24, '#191919', 700); y += 12; }
+        p.rows.forEach(function (x) {
+          y += 36; put(x[0], M, 24, '#191919'); put(x[2], W - M, 24, '#191919', 400, 'right');
+          if (x[1]) wrap(x[1], 19, W - 2 * M - 150).forEach(function (s) { y += 27; put(s, M, 19, '#666666'); });
+          y += 14; rule();
+        });
+      });
+      y += 52; put(doc.sum[0], M, 28, '#191919', 700); put(doc.sum[1], W - M, 34, '#191919', 700, 'right');
+      y += 10;
+      doc.foot.forEach(function (s) { y += 32; put(s, M, 21, '#666666'); });
+      if (doc.pay) {
+        var h = doc.pay.name ? 146 : 112;
+        y += 28; if (paint) { g.fillStyle = '#edf4fd'; g.fillRect(M, y, W - 2 * M, h); }
+        y += 38; put(doc.pay.how, W / 2, 22, '#191919', 400, 'center');
+        y += 46; put(doc.pay.no, W / 2, 36, '#191919', 700, 'center');
+        if (doc.pay.name) { y += 36; put('ชื่อบัญชี ' + doc.pay.name, W / 2, 22, '#191919', 400, 'center'); }
+        y += 28;
+      }
+      if (D.sample) { y += 40; put('ตัวอย่าง ใช้เก็บเงินจริงไม่ได้', W / 2, 22, '#a03000', 700, 'center'); }
+      return y + 40;
+    };
+    cv.width = W; cv.height = 10;
+    var H = Math.ceil(pass(false)), k = H > 6000 ? 1 : 2; // บิลยาวใช้ความละเอียดปกติ กันรูปใหญ่เกินที่มือถือรับได้
+    cv.width = W * k; cv.height = H * k; g.scale(k, k);
+    g.fillStyle = '#ffffff'; g.fillRect(0, 0, W, H);
+    pass(true);
+    return cv.toDataURL('image/png');
+  }
+
+  function copy(text, btn) {
+    var say = function (s) { btn.textContent = s; setTimeout(function () { btn.textContent = 'คัดลอกข้อความ'; }, 2500); };
+    var old = function () {
+      var t = el('textarea'); t.value = text; t.style.position = 'fixed'; t.style.opacity = '0'; document.body.append(t); t.select();
+      var ok = false; try { ok = document.execCommand('copy'); } catch (e) { /* แจ้งข้างล่าง */ }
+      t.remove(); say(ok ? 'คัดลอกแล้ว' : 'คัดลอกไม่ได้ ใช้ทำรูปแทน');
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(function () { say('คัดลอกแล้ว'); }, old);
+    else old();
+  }
+
+  function drawBill(box) {
+    var p = periodOf(st.period), rooms = inSite(st.site).filter(function (r) { return r.b[st.period]; });
+    var ok = rooms.filter(function (r) { return r.b[st.period].st !== 'none'; });
+    var tools = el('div', 'tools noprint'), sel = el('select'); sel.setAttribute('aria-label', 'เลือกบิลที่จะสร้าง');
+    var add = function (to, v, t) { var o = el('option', '', t); o.value = v; to.append(o); };
+    add(sel, '', st.site === null ? 'สรุปทุกที่' : 'สรุปรวม ' + siteOf(st.site).name);
+    D.sites.forEach(function (s) {
+      var rs = rooms.filter(function (r) { return r.s === s.id; });
+      if (!rs.length) return;
+      var g = el('optgroup'); g.label = 'บิลรายห้อง ' + s.name;
+      rs.forEach(function (r) { add(g, idOf(r), 'ห้อง ' + r.no + (r.b[st.period].st === 'none' ? ' (ข้อมูลไม่ครบ)' : '')); });
+      sel.append(g);
+    });
+    var room = rooms.filter(function (r) { return idOf(r) === st.room; })[0];
+    if (!room) st.room = '';
+    sel.value = st.room;
+    sel.onchange = function () { st.room = this.value; draw(); };
+    tools.append(sel); box.append(tools);
+
+    if (room ? room.b[st.period].st === 'none' : !ok.length) {
+      box.append(el('p', 'note', room
+        ? 'ห้อง ' + room.no + ' ยังทำบิลไม่ได้ ขาด ' + room.b[st.period].miss.join(', ')
+        : !rooms.length ? 'ไม่มีบิลของเดือน' + p.label
+        : 'เดือน' + p.label + ' ยังทำบิลสรุปไม่ได้ เพราะทั้ง ' + rooms.length + ' ห้องข้อมูลยังไม่ครบ กดห้องในหน้า "การจ่ายเงิน" เพื่อดูว่าขาดอะไร'));
+      return;
+    }
+    var doc = room ? roomDoc(room) : siteDoc(rooms);
+    var acts = el('div', 'acts noprint'), pic = el('button', 'btn main', 'ทำเป็นรูป'), txt = el('button', 'btn', 'คัดลอกข้อความ'), prn = el('button', 'btn', 'พิมพ์ / PDF');
+    [pic, txt, prn].forEach(function (b) { b.type = 'button'; });
+    pic.onclick = function () {
+      var u = docImage(doc);
+      $('picImg').src = u; $('picImg').alt = docText(doc);
+      $('picSave').href = u; $('picSave').download = ('บิล ' + (room ? room.no : doc.site) + ' ' + p.label).replace(/[\/\\:*?"<>|]/g, '-') + '.png';
+      $('pic').showModal();
+    };
+    txt.onclick = function () { copy(docText(doc), txt); };
+    prn.onclick = function () { window.print(); };
+    acts.append(pic, txt, prn); box.append(acts);
+    if (room && room.b[st.period].st !== 'paid' && !doc.pay) box.append(el('p', 'note noprint', 'ยังไม่ได้ใส่เลขบัญชีรับเงินในชีต "ตั้งค่า" บิลนี้จึงไม่มีเลขบัญชี'));
+    box.append(docView(doc));
+  }
+
+  /* ---------- ทั้งหน้า ---------- */
+
+  /** เปลี่ยนหน้า โดยล้างตัวกรองของหน้าเดิม */
+  function go(tab) { st.tab = tab; st.view = null; st.open = null; st.only = ''; st.q = ''; st.room = ''; }
+
+  function draw() {
+    shut = null;
+    $('total').textContent = ''; $('meter').hidden = true;
+    $('head').hidden = st.tab === 'bill'; $('pickSite').hidden = st.tab !== 'bill'; $('sites').hidden = st.tab === 'dash';
+    $('back').hidden = !st.view; $('period').hidden = !!st.view;
+    document.querySelectorAll('nav button').forEach(function (b) { b.setAttribute('aria-selected', String(b.dataset.tab === st.tab)); });
+    drawSites();
+    var box = $('body'); box.textContent = '';
+    ({ dash: st.view ? drawMonths : drawDash, elec: drawElec, pay: drawPay, bill: drawBill })[st.tab](box);
+  }
+
+  $('period').textContent = ''; // เปิดซ้ำได้หลังเปลี่ยนรหัส
+  D.periods.forEach(function (p) { var o = el('option', '', 'รอบ' + p.label); o.value = p.id; $('period').append(o); });
+  $('period').value = st.period;
+  $('period').onchange = function () { st.period = this.value; st.open = null; draw(); };
+  document.querySelectorAll('nav button').forEach(function (b) { b.onclick = function () { go(b.dataset.tab); draw(); }; });
+  $('back').onclick = function () { st.view = null; draw(); scrollTo(0, 0); };
+  $('picClose').onclick = function () { $('pic').close(); };
+  if (D.sample) { $('sample').hidden = false; $('sample').textContent = D.sample; }
+  $('name').textContent = D.name;
+  $('foot').textContent = 'ข้อมูลจากชีต "บอทเช่าบ้าน" ณ ' + D.at + ' น. · กดโหลดข้อมูลล่าสุดเพื่ออัปเดต · แอปนี้ไม่ส่งข้อความหาผู้เช่า';
+  draw();
+}
+(function () {
+  var D = { lock: true, key: LINK[2] || '' };
+  var id = function (x) { return document.getElementById(x); };
+  var open = function (data) { id('lock').hidden = true; id('newPin').hidden = true; id('app').hidden = false; startApp(data); };
+  if (!D.lock) return open(D);
+  var busy = false, now = ''; // now = รหัสที่เพิ่งใช้เข้า อยู่ในหน้านี้เท่านั้น ใช้ยืนยันตอนเปลี่ยนรหัส
+  var say = function (box, m) { id(box).textContent = m; id(box).hidden = !m; };
+  /** เรียกฝั่งเซิร์ฟเวอร์ทีละครั้ง แสดงข้อผิดพลาดใต้ฟอร์มนั้น */
+  var ask = function (box, btn, fn, args, done) {
+    if (busy) return;
+    var label = id(btn).textContent, end = function () { busy = false; id(btn).disabled = false; id(btn).textContent = label; };
+    busy = true; id(btn).disabled = true; id(btn).textContent = 'รอสักครู่…'; say(box, '');
+    var run = google.script.run
+      .withSuccessHandler(function (text) { end(); var r = JSON.parse(text); if (r.err) say(box, r.err); done(r); })
+      .withFailureHandler(function () { end(); say(box, 'เชื่อมต่อไม่สำเร็จ ลองใหม่อีกครั้งครับ'); });
+    run[fn].apply(run, [D.key].concat(args));
+  };
+  var showNew = function (canCancel) {
+    id('lock').hidden = true; id('app').hidden = true; id('newPin').hidden = false; id('cancelPin').hidden = !canCancel;
+    id('pin1').value = id('pin2').value = ''; say('newMsg', ''); scrollTo(0, 0); id('pin1').focus();
+  };
+  var send = function () {
+    var pin = id('pin').value;
+    if (busy) return;
+    if (!/^\d{6}$/.test(pin)) return say('lockMsg', 'ใส่ตัวเลขให้ครบ 6 ตัวครับ');
+    ask('lockMsg', 'enter', 'appOpen', [pin], function (r) {
+      id('pin').value = '';
+      if (r.err) return id('pin').focus();
+      now = pin; id('pin').blur();
+      if (r.setPin) return showNew(false);
+      id('more').hidden = false; open(r);
+    });
+  };
+  ['pin', 'pin1', 'pin2'].forEach(function (x) { id(x).oninput = function () { this.value = this.value.replace(/\D/g, ''); if (x === 'pin' && this.value.length === 6) send(); }; });
+  id('lock').onsubmit = function (e) { e.preventDefault(); send(); };
+  id('newPin').onsubmit = function (e) {
+    e.preventDefault();
+    var a = id('pin1').value;
+    if (!/^\d{6}$/.test(a)) return say('newMsg', 'ใส่ตัวเลขให้ครบ 6 ตัวครับ');
+    if (a !== id('pin2').value) return say('newMsg', 'พิมพ์ 2 ช่องไม่ตรงกันครับ');
+    ask('newMsg', 'savePin', 'appSetPin', [now, a], function (r) {
+      if (r.err) return;
+      // กลับไปให้ใส่รหัสใหม่เอง จะได้รู้ว่าจำถูก
+      id('newPin').hidden = true; id('app').hidden = true; id('lock').hidden = false; now = '';
+      say('lockMsg', '✅ ตั้งรหัสใหม่แล้ว ใส่รหัสใหม่เพื่อเข้าแอป'); id('pin').focus();
+    });
+  };
+  id('reload').onclick = function () {
+    ask('lockMsg', 'reload', 'appOpen', [now], function (r) {
+      if (!r.err) { open(r); scrollTo(0, 0); return; }
+      id('app').hidden = true; id('lock').hidden = false; // รหัสถูกเปลี่ยนไปแล้ว
+    });
+  };
+  id('changePin').onclick = function () { showNew(true); };
+  id('cancelPin').onclick = function () { id('newPin').hidden = true; id('app').hidden = false; };
+  // ไม่ได้แตะ 5 นาที (หรือพับแอปไว้) → ล็อกใหม่ ข้อมูลที่เปิดค้างหายไปด้วย
+  var IDLE = 5 * 60000, last = Date.now();
+  var idle = function () { if (now && Date.now() - last > IDLE) { now = ''; id('app').hidden = true; location.reload(); } };
+  ['pointerdown', 'keydown', 'scroll'].forEach(function (x) { addEventListener(x, function () { idle(); last = Date.now(); }, { passive: true, capture: true }); });
+  document.addEventListener('visibilitychange', idle);
+  setInterval(idle, 15000);
+  id('lock').hidden = false;
+  id('pin').focus();
+})();
+</script>
+</body>
+</html>
