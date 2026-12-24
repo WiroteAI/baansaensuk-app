@@ -52,22 +52,24 @@
   <section id="ios" hidden>
     <h2>ติดตั้งบน iPhone</h2>
     <ol>
-      <li><b>อยู่หน้านี้</b> แล้วกดปุ่ม <b>แชร์</b> ของ Safari (สี่เหลี่ยมมีลูกศรชี้ขึ้น) ถ้าไม่เห็น ให้กด <b>⋯</b> ก่อน</li>
-      <li>เลื่อนลง เลือก <b>เพิ่มไปยังหน้าจอโฮม</b></li>
-      <li>ดูว่าเห็นรูปบ้าน แล้วกด <b>เพิ่ม</b></li>
+      <li><b>อยู่หน้านี้</b> แล้วกดปุ่ม <b>แชร์ (Share)</b> ของ Safari รูปสี่เหลี่ยมมีลูกศรชี้ขึ้น ถ้าไม่เห็น ให้กด <b>⋯</b> ก่อน</li>
+      <li>เลื่อนลง เลือก <b>เพิ่มไปยังหน้าจอโฮม (Add to Home Screen)</b></li>
+      <li>เห็นรูปบ้านแล้วกด <b>เพิ่ม (Add)</b></li>
+      <li>ปิด Safari แล้วเปิดแอปจากไอคอนรูปบ้าน</li>
     </ol>
-    <div class="check"><img src="icon-180.png" alt="ไอคอนรูปบ้านเช่า"><span>ต้องเห็นรูปนี้ก่อนกดเพิ่ม ถ้าไม่เห็น ให้ยกเลิก รอหน้านี้โหลดสักครู่ แล้วทำใหม่</span></div>
+    <div class="check"><img src="icon-180.png" alt="ไอคอนรูปบ้านเช่า"><span>ก่อนกดเพิ่ม ต้องเห็นรูปนี้ และใต้ชื่อต้องขึ้นว่า <b>wiroteai.github.io</b> ถ้าไม่ใช่ ให้ยกเลิก แล้วกลับมาทำที่หน้านี้</span></div>
   </section>
   <section id="android" hidden>
     <h2>ติดตั้งบน Android</h2>
     <ol>
       <li><b>อยู่หน้านี้</b> ใน Chrome แล้วกด <b>⋮</b> มุมขวาบน</li>
       <li>เลือก <b>เพิ่มลงในหน้าจอหลัก</b></li>
-      <li>ดูว่าเห็นรูปบ้าน แล้วกด <b>เพิ่ม</b></li>
+      <li>เห็นรูปบ้านแล้วกด <b>เพิ่ม</b></li>
+      <li>เปิดแอปจากไอคอนรูปบ้าน</li>
     </ol>
   </section>
-  <a class="btn plain" id="open" hidden rel="noreferrer">เปิดแอปโดยไม่ติดตั้ง</a>
-  <p class="note" id="keep" hidden>ติดตั้งแล้วให้เปิดจากไอคอนบนหน้าจอ · ลิงก์นี้เป็นของแอดมิน อย่าส่งต่อให้คนอื่น</p>
+  <a class="btn plain" id="open" hidden rel="noreferrer">เปิดแอป</a>
+  <p class="note" id="keep" hidden>ลิงก์นี้เป็นของแอดมิน อย่าส่งต่อให้คนอื่น</p>
   <section id="bad" hidden>ลิงก์ไม่ครบ ขอลิงก์ใหม่จากแอดมิน แล้วเปิดอีกครั้ง</section>
 </main>
 <script>
@@ -79,8 +81,8 @@
     if (!m) { show('bad'); return; }
     var url = 'https://script.google.com/macros/s/' + m[1] + '/exec?view=app&key=' + m[2];
     var installed = navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
-    var a = document.getElementById('open'); a.href = url; show('open');
-    if (installed) { document.getElementById('sub').textContent = 'กำลังเปิดแอป'; location.href = url; return; }
+    var a = document.getElementById('open'); a.href = url;
+    if (installed) { show('open'); document.getElementById('sub').textContent = 'กำลังเปิดแอป'; location.href = url; return; }
     show('keep');
     var ua = navigator.userAgent;
     var ios = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
@@ -92,7 +94,8 @@
       if (!/openExternalBrowser/.test(location.search)) location.href = ext;
       return;
     }
-    a.target = '_blank'; // หน้านี้ยังอยู่ จะได้ไม่เผลอติดตั้งจากหน้าของแอปที่ไม่มีไอคอน
+    // บนมือถือไม่มีปุ่มเปิดแอป: หน้าของแอปอยู่ที่ Google ถ้าเพิ่มลงหน้าจอจากหน้านั้นจะไม่ได้ไอคอนรูปบ้าน
+    if (!ios && !android) { a.target = '_blank'; show('open'); }
     if (ios || !android) show('ios');
     if (android || !ios) show('android');
   }
