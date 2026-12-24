@@ -30,7 +30,10 @@
   ol { margin: 0; padding-left: 24px; }
   li + li { margin-top: 8px; }
   .btn { display: block; text-align: center; min-height: 48px; padding: 10px 16px; border-radius: 12px; background: var(--go); color: #fff; font-weight: 600; text-decoration: none; }
+  .btn.plain { background: none; color: inherit; border: 1px solid var(--line); font-weight: 400; }
   .note { color: var(--ink2); font-size: 15px; }
+  .check { display: flex; gap: 12px; align-items: center; margin: 12px 0 0; padding: 12px; border-radius: 10px; background: var(--bg); font-size: 15px; }
+  .check img { width: 48px; height: 48px; border-radius: 11px; flex: none; }
 </style>
 </head>
 <body>
@@ -40,26 +43,31 @@
     <h1>บ้านแสนสุข</h1>
     <p id="sub">ติดตั้งแอปไว้บนหน้าจอมือถือ</p>
   </div>
+  <section id="inline" hidden>
+    <h2>เปิดในเบราว์เซอร์ก่อน</h2>
+    <p>ตอนนี้ยังอยู่ในไลน์ จากตรงนี้ติดตั้งไม่ได้</p>
+    <a class="btn" id="external">เปิดใน Safari หรือ Chrome</a>
+    <p class="note">ถ้ากดแล้วไม่ไป ให้กดเมนูของไลน์ แล้วเลือกเปิดในเบราว์เซอร์</p>
+  </section>
   <section id="ios" hidden>
-    <h2>iPhone</h2>
+    <h2>ติดตั้งบน iPhone</h2>
     <ol>
-      <li id="safari">เปิดหน้านี้ใน <b>Safari</b> ถ้าเปิดอยู่ในไลน์ ให้กดเมนูแล้วเลือกเปิดในเบราว์เซอร์ก่อน</li>
-      <li>กดปุ่ม <b>แชร์</b> (สี่เหลี่ยมมีลูกศรชี้ขึ้น)</li>
-      <li>เลือก <b>เพิ่มไปยังหน้าจอโฮม</b></li>
-      <li>กด <b>เพิ่ม</b></li>
+      <li><b>อยู่หน้านี้</b> แล้วกดปุ่ม <b>แชร์</b> ของ Safari (สี่เหลี่ยมมีลูกศรชี้ขึ้น) ถ้าไม่เห็น ให้กด <b>⋯</b> ก่อน</li>
+      <li>เลื่อนลง เลือก <b>เพิ่มไปยังหน้าจอโฮม</b></li>
+      <li>ดูว่าเห็นรูปบ้าน แล้วกด <b>เพิ่ม</b></li>
     </ol>
+    <div class="check"><img src="icon-180.png" alt="ไอคอนรูปบ้านเช่า"><span>ต้องเห็นรูปนี้ก่อนกดเพิ่ม ถ้าไม่เห็น ให้ยกเลิก รอหน้านี้โหลดสักครู่ แล้วทำใหม่</span></div>
   </section>
   <section id="android" hidden>
-    <h2>Android</h2>
+    <h2>ติดตั้งบน Android</h2>
     <ol>
-      <li>เปิดหน้านี้ใน <b>Chrome</b> ถ้าเปิดอยู่ในไลน์ ให้กดเมนูแล้วเลือกเปิดในเบราว์เซอร์ก่อน</li>
-      <li>กด <b>⋮</b> มุมขวาบน</li>
+      <li><b>อยู่หน้านี้</b> ใน Chrome แล้วกด <b>⋮</b> มุมขวาบน</li>
       <li>เลือก <b>เพิ่มลงในหน้าจอหลัก</b></li>
-      <li>กด <b>เพิ่ม</b></li>
+      <li>ดูว่าเห็นรูปบ้าน แล้วกด <b>เพิ่ม</b></li>
     </ol>
   </section>
-  <a class="btn" id="open" hidden rel="noreferrer">เปิดแอป</a>
-  <p class="note" id="keep" hidden>ลิงก์นี้เป็นของแอดมิน อย่าส่งต่อให้คนอื่น</p>
+  <a class="btn plain" id="open" hidden rel="noreferrer">เปิดแอปโดยไม่ติดตั้ง</a>
+  <p class="note" id="keep" hidden>ติดตั้งแล้วให้เปิดจากไอคอนบนหน้าจอ · ลิงก์นี้เป็นของแอดมิน อย่าส่งต่อให้คนอื่น</p>
   <section id="bad" hidden>ลิงก์ไม่ครบ ขอลิงก์ใหม่จากแอดมิน แล้วเปิดอีกครั้ง</section>
 </main>
 <script>
@@ -74,8 +82,17 @@
     var a = document.getElementById('open'); a.href = url; show('open');
     if (installed) { document.getElementById('sub').textContent = 'กำลังเปิดแอป'; location.href = url; return; }
     show('keep');
-    var ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-    var android = /Android/.test(navigator.userAgent);
+    var ua = navigator.userAgent;
+    var ios = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    var android = /Android/.test(ua);
+    if (/\bLine\//.test(ua)) { // ในหน้าต่างของไลน์เพิ่มไอคอนไม่ได้ → ให้ไลน์เปิดเบราว์เซอร์จริง (ลองเองครั้งเดียว แล้วเหลือปุ่มให้กด)
+      var ext = location.pathname + '?openExternalBrowser=1' + location.hash;
+      document.getElementById('external').href = ext;
+      show('inline');
+      if (!/openExternalBrowser/.test(location.search)) location.href = ext;
+      return;
+    }
+    a.target = '_blank'; // หน้านี้ยังอยู่ จะได้ไม่เผลอติดตั้งจากหน้าของแอปที่ไม่มีไอคอน
     if (ios || !android) show('ios');
     if (android || !ios) show('android');
   }
