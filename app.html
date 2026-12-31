@@ -1039,6 +1039,13 @@ function startApp(D, api, keep) {
   var id = function (x) { return document.getElementById(x); };
   var open = function (data, api) { id('lock').hidden = true; id('newPin').hidden = true; id('app').hidden = false; startApp(data, api); };
   if (!D.lock) return open(D);
+  if (!LINK[1]) {
+    id('lock').onsubmit = function (e) { e.preventDefault(); };
+    id('pin').hidden = id('enter').hidden = true; document.querySelector('label[for=pin]').hidden = true;
+    id('lockMsg').textContent = 'ลิงก์ที่เปิดไม่ครบ จึงยังเข้าแอปไม่ได้ครับ\nพิมพ์คำว่า แอป ในไลน์บ้านเช่า แล้วกดลิงก์ที่บอทส่งให้';
+    id('lockMsg').style.whiteSpace = 'pre-line'; id('lockMsg').hidden = id('lock').hidden = false;
+    return;
+  }
   var busy = false, now = ''; // now = รหัสที่เพิ่งใช้เข้า อยู่ในหน้านี้เท่านั้น ใช้ยืนยันตอนเปลี่ยนรหัส
   var say = function (box, m) { id(box).textContent = m; id(box).hidden = !m; };
   /** เรียกฝั่งเซิร์ฟเวอร์ทีละครั้ง แสดงข้อผิดพลาดใต้ฟอร์มนั้น */
