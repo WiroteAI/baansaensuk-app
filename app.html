@@ -406,10 +406,11 @@ function startApp(D, api, keep) {
     return k;
   }
 
+  function monthNo(m) { return Number(m.slice(0, 4)) * 12 + Number(m.slice(5)); }
   /** หน่วยไฟเทียบเดือนก่อน เฉพาะห้องที่มีบิลทั้งสองเดือน */
   function elecChange(rooms) {
     var i = D.periods.map(function (p) { return p.id; }).indexOf(st.period), prev = D.periods[i + 1], a = 0, b = 0;
-    if (!prev || prev.label !== periodOf(st.period).bill) return ''; // ต้องเป็นเดือนติดกัน
+    if (!prev || monthNo(periodOf(st.period).m) - monthNo(prev.m) !== 1) return ''; // ต้องเป็นเดือนติดกัน
     rooms.forEach(function (r) { if (has(r, st.period) && has(r, prev.id)) { a += r.v[st.period].u || 0; b += r.v[prev.id].u || 0; } });
     if (!b) return '';
     var c = Math.round((a - b) / b * 100);
@@ -431,7 +432,7 @@ function startApp(D, api, keep) {
   var MONTHS = ['มกราคม', 'กุมภาพันธ์', 'มีนาคม', 'เมษายน', 'พฤษภาคม', 'มิถุนายน', 'กรกฎาคม', 'สิงหาคม', 'กันยายน', 'ตุลาคม', 'พฤศจิกายน', 'ธันวาคม'];
   function monthsButton(id, text) {
     var b = el('button', 'btn', text); b.type = 'button';
-    b.onclick = function () { st.view = { id: id }; st.year = st.period.slice(0, 4); st.month = null; draw(); scrollTo(0, 0); };
+    b.onclick = function () { st.view = { id: id }; st.year = periodOf(st.period).m.slice(0, 4); st.month = null; draw(); scrollTo(0, 0); };
     return b;
   }
 
@@ -439,7 +440,7 @@ function startApp(D, api, keep) {
     var d = el('div', 'detail'), k = kindSum(rooms, p.id);
     [['rent', 'ค่าเช่า'], ['elec', 'ค่าไฟ'], ['water', 'ค่าน้ำ'], ['internet', 'ค่าอินเทอร์เน็ต'], ['other', 'ค่าอื่นๆ']].forEach(function (o) {
       var v = k[o[0]]; if (!v || !v.n) return;
-      linesInto(d, [['', o[1], v.n + ' ห้อง' + (o[0] === 'elec' ? ' · บิลไฟเดือน' + p.bill + (e.n ? ' ' + num(e.u) + ' หน่วย' : '') : ''), v.t]]);
+      linesInto(d, [['', o[1], v.n + ' ห้อง' + (o[0] === 'elec' ? ' · บิลไฟเดือน' + p.label + (e.n ? ' ' + num(e.u) + ' หน่วย' : '') : ''), v.t]]);
     });
     if (x.all > 0) {
       var t = el('div', 'ln sum'); t.append(el('span', '', 'ยอดบิล'), el('span', '', money(x.all) + ' บาท')); d.append(t);
@@ -458,9 +459,9 @@ function startApp(D, api, keep) {
 
   function drawMonths(box) {
     var id = st.view.id, all = inSite(id), years = [], sum = { all: 0, paid: 0, sent: 0, review: 0, ready: 0 };
-    D.periods.forEach(function (p) { var y = p.id.slice(0, 4); if (years.indexOf(y) < 0) years.push(y); });
+    D.periods.forEach(function (p) { var y = p.m.slice(0, 4); if (years.indexOf(y) < 0) years.push(y); });
     var list = MONTHS.map(function (name, i) {
-      var p = periodOf(st.year + '-' + (i < 9 ? '0' : '') + (i + 1)), o = { name: name, p: p };
+      var m = st.year + '-' + (i < 9 ? '0' : '') + (i + 1), p = D.periods.filter(function (x) { return x.m === m; })[0], o = { name: name, p: p };
       if (!p) return o;
       o.rooms = all.filter(function (r) { return r.b[p.id]; }); o.x = paySum(o.rooms, p.id); o.e = elecSum(all, p.id);
       sum.all = satang(sum.all + o.x.all);
@@ -586,7 +587,7 @@ function startApp(D, api, keep) {
     ps.forEach(function (p) {
       var v = r.v[p.id], tr = el('tr'), c = el('td'), b = el('div', 'bar');
       b.style.width = (v.a / top * 100) + '%'; c.append(b);
-      tr.append(el('td', '', p.bill), c, el('td', '', v.u === null ? 'เหมา' : num(v.u)), el('td', '', baht(v.a)));
+      tr.append(el('td', '', p.label), c, el('td', '', v.u === null ? 'เหมา' : num(v.u)), el('td', '', baht(v.a)));
       t.append(tr);
     });
     d.append(t);
@@ -597,7 +598,7 @@ function startApp(D, api, keep) {
   function drawElec(box) {
     var p = periodOf(st.period), rooms = inSite(st.site), x = elecSum(rooms);
     $('total').append(x.n ? baht(x.a) : '–', ' ', el('small', '', 'บาท'));
-    $('sub').textContent = !x.n ? 'ยังไม่มีบิลไฟเดือน' + p.bill : 'บิลไฟเดือน' + p.bill + ' · ' + num(x.u) + ' หน่วย · ' + x.n + ' ห้อง (เก็บรอบ' + p.label + ')';
+    $('sub').textContent = !x.n ? 'ยังไม่มีบิลไฟเดือน' + p.label : 'บิลไฟเดือน' + p.label + ' · ' + num(x.u) + ' หน่วย · ' + x.n + ' ห้อง';
     var tools = el('div', 'tools'), sort = el('select'), list = el('div');
     sort.setAttribute('aria-label', 'เรียงลำดับ');
     [['room', 'เรียงตามห้อง'], ['high', 'ค่าไฟมากไปน้อย']].forEach(function (o) { var n = el('option', '', o[1]); n.value = o[0]; sort.append(n); });
