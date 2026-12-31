@@ -168,7 +168,7 @@ var google = { script: { get run() {
   .d-foot { margin: 6px 0 0; color: var(--ink2); font-size: 14px; }
   .d-pay { margin: 12px 0 0; padding: 12px; border-radius: 8px; background: var(--pick-bg); text-align: center; }
   .d-pay b { display: block; font-size: 22px; }
-  .d-qr { display: block; width: 200px; height: 200px; margin: 8px auto 10px; }
+
   @media (min-width: 700px) { .cards { grid-template-columns: 1fr 1fr; } }
   .two i { display: block; height: 100%; min-width: 2px; background: var(--axis); }
   .two i:first-child, .key i.in { background: var(--paid); }
@@ -875,7 +875,7 @@ function startApp(D, api, keep) {
       parts: [{ h: '', rows: b.L.map(function (x) { return [x[1], x[2], money(x[3])]; }) }],
       sum: ['รวมทั้งสิ้น', money(b.t) + ' บาท'], foot: [], pay: null };
     if (b.st === 'paid') { doc.ok = true; doc.foot.push('✅ ชำระแล้ว' + (b.how === 'เงินสด' ? 'เป็นเงินสด' : '') + (b.paid ? ' เมื่อ ' + b.paid : '')); }
-    else { doc.foot.push('กรุณาชำระภายใน ' + p.due); doc.pay = s.pay; doc.qr = s.pay && !D.sample ? qrMatrix(qrText(s.pay.qr, b.t)) : null; }
+    else { doc.foot.push('กรุณาชำระภายใน ' + p.due); doc.pay = s.pay; }
     return doc;
   }
 
@@ -899,102 +899,6 @@ function startApp(D, api, keep) {
       parts: parts, sum: ['รวมทั้งหมด', money(x.all) + ' บาท'], foot: foot, pay: null };
   }
 
-  /* ---------- QR พร้อมเพย์ (วาดในเครื่องเอง ไม่ส่งเลขออกไปที่ไหน) ---------- */
-
-  /** ใส่ยอดเงินลงใน QR ของที่พัก (base = QR แบบไม่ระบุยอดจากบอท) · '' = ไม่มี QR */
-  function qrText(base, amount) {
-    if (!base || !(amount > 0)) return '';
-    var a = amount.toFixed(2), s = base.slice(0, -8).replace(/^000201010211/, '000201010212') + '54' + ('0' + a.length).slice(-2) + a + '6304', c = 0xFFFF;
-    for (var i = 0; i < s.length; i++) { c ^= s.charCodeAt(i) << 8; for (var b = 0; b < 8; b++) c = (c & 0x8000 ? (c << 1) ^ 0x1021 : c << 1) & 0xFFFF; }
-    return s + ('000' + c.toString(16).toUpperCase()).slice(-4);
-  }
-
-  /** ข้อความ → ตารางจุดของ QR (แบบ byte ระดับกันเสีย M รุ่น 1–10) */
-  function qrMatrix(text) {
-    var EC = [0, 10, 16, 26, 18, 24, 16, 18, 22, 22, 26], BL = [0, 1, 1, 1, 2, 2, 4, 4, 4, 5, 5]; // ตัวแก้ผิดต่อบล็อก · จำนวนบล็อก
-    var AL = [0, [], [6, 18], [6, 22], [6, 26], [6, 30], [6, 34], [6, 22, 38], [6, 24, 42], [6, 26, 46], [6, 28, 50]];
-    var TOTAL = [0, 26, 44, 70, 100, 134, 172, 196, 242, 292, 346], v = 1, i, j, k;
-    var room = function (n) { return TOTAL[n] - EC[n] * BL[n]; };
-    while (v <= 10 && text.length + (v > 9 ? 3 : 2) > room(v)) v++;
-    if (v > 10) return null;
-
-    var bits = [], push = function (x, n) { while (n--) bits.push(x >> n & 1); };
-    push(4, 4); push(text.length, v > 9 ? 16 : 8);
-    for (i = 0; i < text.length; i++) push(text.charCodeAt(i), 8);
-    push(0, Math.min(4, room(v) * 8 - bits.length));
-    while (bits.length % 8) bits.push(0);
-    var data = [];
-    for (i = 0; i < bits.length; i += 8) data.push(parseInt(bits.slice(i, i + 8).join(''), 2));
-    for (i = 0; data.length < room(v); i++) data.push(i % 2 ? 17 : 236);
-
-    var exp = [], log = [], x = 1; // Reed–Solomon
-    for (i = 0; i < 255; i++) { exp[i] = x; log[x] = i; x <<= 1; if (x > 255) x ^= 285; }
-    var mul = function (a, b) { return a && b ? exp[(log[a] + log[b]) % 255] : 0; };
-    var gen = [1];
-    for (i = 0; i < EC[v]; i++) { gen.push(0); for (j = gen.length - 1; j > 0; j--) gen[j] ^= mul(gen[j - 1], exp[i]); }
-    var blocks = [], at = 0, small = Math.floor(room(v) / BL[v]), big = room(v) % BL[v];
-    for (i = 0; i < BL[v]; i++) {
-      var d = data.slice(at, at += small + (i >= BL[v] - big ? 1 : 0)), r = d.concat(gen.slice(1).map(function () { return 0; }));
-      for (j = 0; j < d.length; j++) { var f = r[j]; for (k = 0; k < gen.length; k++) r[j + k] ^= mul(gen[k], f); }
-      blocks.push([d, r.slice(d.length)]);
-    }
-    var out = [];
-    [[0, small + 1], [1, EC[v]]].forEach(function (p) { for (var c = 0; c < p[1]; c++) blocks.forEach(function (b) { if (c < b[p[0]].length) out.push(b[p[0]][c]); }); });
-
-    var N = 17 + 4 * v, m = [], fix = [];
-    for (i = 0; i < N; i++) { m.push([]); fix.push([]); }
-    var set = function (r, c, on) { if (r >= 0 && c >= 0 && r < N && c < N) { m[r][c] = on ? 1 : 0; fix[r][c] = 1; } };
-    [[3, 3], [3, N - 4], [N - 4, 3]].forEach(function (p) { for (i = -4; i <= 4; i++) for (j = -4; j <= 4; j++) { k = Math.max(Math.abs(i), Math.abs(j)); set(p[0] + i, p[1] + j, k !== 2 && k !== 4); } });
-    AL[v].forEach(function (r) { AL[v].forEach(function (c) { if (!fix[r][c]) for (i = -2; i <= 2; i++) for (j = -2; j <= 2; j++) set(r + i, c + j, Math.max(Math.abs(i), Math.abs(j)) !== 1); }); });
-    for (i = 8; i < N - 8; i++) { set(6, i, i % 2 === 0); set(i, 6, i % 2 === 0); }
-    var bch = function (val, poly, n) { var q = val << n; for (var s = 20; s >= n; s--) if (q >> s & 1) q ^= poly << (s - n); return val << n | q; };
-    if (v > 6) { k = bch(v, 0x1F25, 12); for (i = 0; i < 18; i++) { set(Math.floor(i / 3), N - 11 + i % 3, k >> i & 1); set(N - 11 + i % 3, Math.floor(i / 3), k >> i & 1); } }
-    var format = function (mask) {
-      var q = bch(mask, 0x537, 10) ^ 0x5412; // ระดับ M = 00
-      for (var n = 0; n < 15; n++) {
-        var b = q >> n & 1;
-        set(n < 6 ? n : n < 8 ? n + 1 : N - 15 + n, 8, b);
-        set(8, n < 8 ? N - 1 - n : n < 9 ? 7 : 14 - n, b);
-      }
-      set(N - 8, 8, 1);
-    };
-    format(0);
-    var MASK = [function (r, c) { return (r + c) % 2; }, function (r) { return r % 2; }, function (r, c) { return c % 3; }, function (r, c) { return (r + c) % 3; },
-      function (r, c) { return (Math.floor(r / 2) + Math.floor(c / 3)) % 2; }, function (r, c) { return r * c % 2 + r * c % 3; },
-      function (r, c) { return (r * c % 2 + r * c % 3) % 2; }, function (r, c) { return ((r + c) % 2 + r * c % 3) % 2; }];
-    var n = 0, up = true;
-    for (var c = N - 1; c > 0; c -= 2) {
-      if (c === 6) c--;
-      for (i = 0; i < N; i++) for (j = 0; j < 2; j++) { var y = up ? N - 1 - i : i; if (!fix[y][c - j]) { m[y][c - j] = (out[n >> 3] || 0) >> (7 - n % 8) & 1; n++; } }
-      up = !up;
-    }
-    var flip = function (t) { for (var r = 0; r < N; r++) for (var c = 0; c < N; c++) if (!fix[r][c] && !MASK[t](r, c)) m[r][c] ^= 1; };
-    var score = function () { // เลือกลายที่สแกนง่ายสุดตามมาตรฐาน
-      var s = 0, dark = 0, line = function (g) {
-        for (var a = 0; a < N; a++) {
-          var run = 1, str = '' + g(a, 0);
-          for (var b = 1; b < N; b++) { str += g(a, b); if (g(a, b) === g(a, b - 1)) { run++; if (run === 5) s += 3; else if (run > 5) s++; } else run = 1; }
-          for (b = 0; b <= N - 11; b++) { var w = str.substr(b, 11); if (w === '10111010000' || w === '00001011101') s += 40; }
-        }
-      };
-      line(function (a, b) { return m[a][b]; }); line(function (a, b) { return m[b][a]; });
-      for (var r = 0; r < N; r++) for (var c = 0; c < N; c++) { dark += m[r][c]; if (r && c && m[r][c] === m[r - 1][c] && m[r][c] === m[r][c - 1] && m[r][c] === m[r - 1][c - 1]) s += 3; }
-      return s + 10 * Math.floor(Math.abs(dark * 20 - N * N * 10) / (N * N));
-    };
-    var best = 0, low = Infinity;
-    for (i = 0; i < 8; i++) { format(i); flip(i); var sc = score(); if (sc < low) { low = sc; best = i; } flip(i); }
-    format(best); flip(best);
-    return m;
-  }
-
-  /** วาด QR ลง canvas ที่ (x, y) กว้าง size รวมขอบขาว 4 ช่อง */
-  function qrPaint(g, m, x, y, size) {
-    var n = m.length + 8, px = function (i) { return Math.round(i * size / n); };
-    g.fillStyle = '#ffffff'; g.fillRect(x, y, size, size);
-    g.fillStyle = '#000000';
-    m.forEach(function (row, r) { row.forEach(function (on, c) { if (on) g.fillRect(x + px(c + 4), y + px(r + 4), px(c + 5) - px(c + 4), px(r + 5) - px(r + 4)); }); });
-  }
-
   function docView(doc) {
     var v = el('div', 'doc');
     var top = el('div', 'd-top' + (doc.ok ? ' ok' : '')); top.append(el('div', 'd-site', doc.site), el('h2', '', doc.title), el('div', '', doc.sub)); v.append(top);
@@ -1010,12 +914,6 @@ function startApp(D, api, keep) {
     doc.foot.forEach(function (x) { v.append(el('p', 'd-foot', x)); });
     if (doc.pay) {
       var y = el('div', 'd-pay');
-      if (doc.qr) {
-        var q = el('canvas', 'd-qr'), n = (doc.qr.length + 8) * 8; q.width = q.height = n;
-        q.setAttribute('role', 'img'); q.setAttribute('aria-label', 'QR พร้อมเพย์ ' + doc.sum[1]);
-        qrPaint(q.getContext('2d'), doc.qr, 0, 0, n);
-        y.append(el('span', '', 'สแกนจ่ายผ่านแอปธนาคาร ยอด ' + doc.sum[1]), q);
-      }
       y.append(el('span', '', doc.pay.how), el('b', '', doc.pay.no));
       if (doc.pay.name) y.append(el('span', '', 'ชื่อบัญชี ' + doc.pay.name));
       v.append(y);
@@ -1073,13 +971,8 @@ function startApp(D, api, keep) {
       y += 31;
       doc.foot.forEach(function (s) { y += 32; put(s, M, 21, '#666666'); });
       if (doc.pay) {
-        var Q = 300, h = (doc.pay.name ? 146 : 112) + (doc.qr ? Q + 60 : 0);
+        var h = (doc.pay.name ? 146 : 112);
         y += 28; if (paint) { g.fillStyle = '#edf4fd'; g.fillRect(M, y, W - 2 * M, h); }
-        if (doc.qr) {
-          y += 38; put('สแกนจ่ายผ่านแอปธนาคาร ยอด ' + doc.sum[1], W / 2, 22, '#191919', 400, 'center');
-          y += 18; if (paint) qrPaint(g, doc.qr, (W - Q) / 2, y, Q);
-          y += Q + 4;
-        }
         y += 38; put(doc.pay.how, W / 2, 22, '#191919', 400, 'center');
         y += 46; put(doc.pay.no, W / 2, 36, '#191919', 700, 'center');
         if (doc.pay.name) { y += 36; put('ชื่อบัญชี ' + doc.pay.name, W / 2, 22, '#191919', 400, 'center'); }
