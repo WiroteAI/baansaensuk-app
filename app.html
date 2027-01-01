@@ -19,7 +19,7 @@ if (window.top !== window.self) { LINK = []; document.documentElement.hidden = t
 // แทน google.script.run ของ Apps Script ด้วยการเรียกบอทตรงๆ (text/plain = ไม่ต้องขออนุญาตข้ามเว็บก่อน)
 var google = { script: { get run() {
   var ok, bad, r = { withSuccessHandler: function (f) { ok = f; return r; }, withFailureHandler: function (f) { bad = f; return r; } };
-  ['appOpen', 'appSetPin', 'appPaid', 'appRoom'].forEach(function (fn) {
+  ['appOpen', 'appSetPin', 'appPaid', 'appRoom', 'appSend'].forEach(function (fn) {
     r[fn] = function () {
       fetch('https://script.google.com/macros/s/' + LINK[1] + '/exec?view=app', { method: 'POST', credentials: 'omit', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ fn: fn, args: [].slice.call(arguments) }) })
         .then(function (x) { if (!x.ok) throw new Error(x.status); return x.text(); })
@@ -154,6 +154,7 @@ var google = { script: { get run() {
   .btn.main { background: var(--go); border-color: var(--go); color: #fff; font-weight: 600; }
   .acts { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
   .acts .btn { flex: 1 1 auto; }
+  .take.send, .btn.main.send { background: var(--sky); border-color: var(--sky); } .acts .btn.wide { flex-basis: 100%; min-height: 52px; }
   .doc { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 0 16px 16px; overflow: hidden; }
   .d-top { background: var(--sky); color: var(--sky-ink); margin: 0 -16px 10px; padding: 14px 16px; }
   .d-top.ok { background: var(--go); }
@@ -287,7 +288,7 @@ var google = { script: { get run() {
 </dialog>
 <div class="toast noprint" id="toast" role="status" hidden></div>
 <script>
-/** api.room(ห้อง, คำสั่ง, ค่า, ทำต่อ) = จัดการห้อง · api.paid(ห้อง, รอบ, ยอด, จ่ายด้วย, ทำต่อ) = บันทึกรับเงินจริง (ไม่มีในหน้าตัวอย่าง) · keep = หน้าที่เปิดค้างไว้ก่อนข้อมูลใหม่มา */
+/** api.send(ห้อง, รอบ, ยอด, ทำต่อ) = ส่งบิลเข้าไลน์ผู้เช่า · api.room(ห้อง, คำสั่ง, ค่า, ทำต่อ) = จัดการห้อง · api.paid(ห้อง, รอบ, ยอด, จ่ายด้วย, ทำต่อ) = บันทึกรับเงินจริง (ไม่มีในหน้าตัวอย่าง) · keep = หน้าที่เปิดค้างไว้ก่อนข้อมูลใหม่มา */
 function startApp(D, api, keep) {
   var $ = function (id) { return document.getElementById(id); };
   var el = function (tag, cls, text) { var n = document.createElement(tag); if (cls) n.className = cls; if (text !== undefined) n.textContent = text; return n; };
@@ -413,6 +414,33 @@ function startApp(D, api, keep) {
     var b = el('button', cls || 'take', text || 'รับเงิน'); b.type = 'button';
     b.setAttribute('aria-label', 'รับเงินห้อง ' + r.no);
     b.onclick = function () { take(r, p); };
+    return b;
+  }
+
+  /** ส่งบิลเข้าไลน์ผู้เช่า · ถามยืนยันก่อน เพราะส่งแล้วเรียกคืนไม่ได้ */
+  function sendBill(r, p) {
+    var b = r.b[p.id], box = $('roomBody'), ok = $('roomOk'), no = $('roomNo'), dlg = $('roomDlg');
+    $('roomName').textContent = 'ส่งบิลห้อง ' + r.no + ' เลยไหม'; $('roomInfo').textContent = siteOf(r.s).name + ' · ' + p.label;
+    $('roomMsg').hidden = true; box.textContent = '';
+    var s = el('div', 'say'); s.append(el('p', '', 'บอทจะส่งบิลนี้เข้าไลน์ของผู้เช่าทันที')); box.append(el('p', 'big', money(b.t) + ' บาท'), s);
+    no.textContent = 'ยังไม่ส่ง'; no.onclick = function () { dlg.close(); };
+    ok.textContent = 'ส่งบิลเลย'; ok.hidden = false;
+    ok.onclick = function () {
+      var y = scrollY, done = 'ส่งบิลห้อง ' + r.no + ' ให้ผู้เช่าแล้ว';
+      if (!api) { b.st = 'sent'; b.go = false; b.sent = 'วันนี้'; dlg.close(); draw(); scrollTo(0, y); toast(done + ' (ตัวอย่าง)'); return; }
+      no.disabled = true;
+      api.send(fullNo(r), p.id, b.t, function (fresh) {
+        no.disabled = false;
+        if (!fresh || fresh.err) return; // ข้อความแจ้งอยู่ในกล่องแล้ว
+        dlg.close(); startApp(fresh, api, st); scrollTo(0, y); toast(fresh.note || done);
+      });
+    };
+    if (!dlg.open) dlg.showModal();
+  }
+  function sendButton(r, p, cls, text) {
+    var b = el('button', cls || 'take send', text || 'ส่งบิล'); b.type = 'button';
+    b.setAttribute('aria-label', 'ส่งบิลห้อง ' + r.no);
+    b.onclick = function () { sendBill(r, p); };
     return b;
   }
 
@@ -776,7 +804,7 @@ function startApp(D, api, keep) {
     if (b.st === 'none') return 'ขาด ' + b.miss.join(', ');
     if (b.st === 'sent') return isLate(b, p) ? 'เกินกำหนด ' + p.due : 'ครบกำหนด ' + p.due;
     if (b.st === 'review') return 'ตรวจสลิปแล้วกดรับเงิน';
-    return 'กดที่ห้องเพื่อดูยอด';
+    return b.go ? 'ข้อมูลครบ ส่งได้เลย' : 'กดที่ห้องเพื่อดูยอด';
   }
 
   function linesInto(box, L) {
@@ -795,7 +823,9 @@ function startApp(D, api, keep) {
       var n = el('div', 'ln sum'); n.append(el('span', '', 'รวม'), el('span', '', money(b.t) + ' บาท')); d.append(n);
       if (b.sent) d.append(el('p', '', (r.line ? 'ส่งบิลเมื่อ ' : 'ออกบิลเมื่อ ') + b.sent));
       var acts = el('div', 'acts'), mk = el('button', 'btn', 'ดูบิลห้องนี้'); mk.type = 'button';
-      if (b.st !== 'paid') acts.append(takeButton(r, periodOf(st.period), 'btn main', 'รับเงินแล้ว'));
+      if (b.go) acts.append(sendButton(r, periodOf(st.period), 'btn main send wide', '📤 ส่งบิลเข้าไลน์ผู้เช่า'));
+      else if (b.st === 'ready' && !r.line && !r.cash) d.append(el('p', '', 'ห้องนี้ยังไม่ผูกไลน์ บอทจึงส่งบิลให้ไม่ได้'));
+      if (b.st !== 'paid') acts.append(takeButton(r, periodOf(st.period), b.go ? 'btn' : 'btn main', 'รับเงินแล้ว'));
       mk.onclick = function () { go('bill'); st.site = r.s; st.room = idOf(r); draw(); scrollTo(0, 0); };
       acts.append(mk);
       if (b.slip) { var a = el('a', 'btn', 'ดูสลิป'); a.href = b.slip; a.target = '_blank'; a.rel = 'noopener'; acts.append(a); }
@@ -844,7 +874,7 @@ function startApp(D, api, keep) {
       var b = r.b[st.period], s = el('span', 'state'); s.append(pill(b.st));
       var t = stateText(b, p); if (b.st !== 'paid' && isOld(r, p)) t = 'ของผู้เช่าเก่า · ' + t; else if (b.st !== 'paid' && r.cash) t = '💵 จ่ายสด · ' + t;
       if (t) s.append(el('span', '', t));
-      var item = rowOf(r, [s], payDetail, b.st === 'review' || b.st === 'sent' ? takeButton(r, p) : null), row = item.firstElementChild;
+      var item = rowOf(r, [s], payDetail, b.go ? sendButton(r, p) : b.st === 'review' || b.st === 'sent' ? takeButton(r, p) : null), row = item.firstElementChild;
       row.classList.add('pay'); if (b.st !== 'none') row.firstElementChild.append(el('span', '', money(b.t)));
       return item;
     };
@@ -1042,7 +1072,7 @@ function startApp(D, api, keep) {
     };
     txt.onclick = function () { copy(docText(doc), txt); };
     prn.onclick = function () { window.print(); };
-    if (room && room.b[st.period].st !== 'paid') { pic.className = 'btn'; acts.append(takeButton(room, p, 'btn main', 'รับเงินแล้ว')); }
+    if (room && room.b[st.period].st !== 'paid') { pic.className = 'btn'; if (room.b[st.period].go) acts.append(sendButton(room, p, 'btn main send wide', '📤 ส่งบิลเข้าไลน์ผู้เช่า')); acts.append(takeButton(room, p, room.b[st.period].go ? 'btn' : 'btn main', 'รับเงินแล้ว')); }
     acts.append(pic, txt, prn); box.append(acts);
     if (room && room.b[st.period].st !== 'paid' && !doc.pay) box.append(el('p', 'note noprint', 'ยังไม่ได้ใส่เลขบัญชีรับเงินในชีต "ตั้งค่า" บิลนี้จึงไม่มีเลขบัญชี'));
     box.append(docView(doc));
@@ -1101,10 +1131,10 @@ function startApp(D, api, keep) {
     busy = true; id(btn).disabled = true; id(btn).textContent = btn === 'reload' ? '⏳' : 'รอสักครู่…'; say(box, '');
     var run = google.script.run
       .withSuccessHandler(function (text) { end(); var r = JSON.parse(text); if (r.err) say(box, r.err); done(r); })
-      .withFailureHandler(function () { end(); say(box, 'เชื่อมต่อไม่สำเร็จ ลองใหม่อีกครั้งครับ'); if (fn === 'appPaid' || fn === 'appRoom') done(null); });
+      .withFailureHandler(function () { end(); say(box, 'เชื่อมต่อไม่สำเร็จ ลองใหม่อีกครั้งครับ'); if (fn === 'appPaid' || fn === 'appRoom' || fn === 'appSend') done(null); });
     run[fn].apply(run, [D.key].concat(args));
   };
-  var api = { room: function (room, act, val, done) { ask('roomMsg', 'roomOk', 'appRoom', [now, room, act, val], done); }, paid: function (room, period, total, way, done) { ask('takeMsg', 'takeOk', 'appPaid', [now, room, period, total, way], done); } };
+  var api = { send: function (room, period, total, done) { ask('roomMsg', 'roomOk', 'appSend', [now, room, period, total], done); }, room: function (room, act, val, done) { ask('roomMsg', 'roomOk', 'appRoom', [now, room, act, val], done); }, paid: function (room, period, total, way, done) { ask('takeMsg', 'takeOk', 'appPaid', [now, room, period, total, way], done); } };
   var showNew = function (canCancel) {
     id('lock').hidden = true; id('app').hidden = true; id('newPin').hidden = false; id('cancelPin').hidden = !canCancel;
     id('pin1').value = id('pin2').value = ''; say('newMsg', ''); scrollTo(0, 0); id('pin1').focus();
