@@ -114,6 +114,9 @@ var google = { script: { get run() {
   .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 8px; }
   .cell { border: 0; border-radius: 14px; padding: 8px 6px; min-height: 64px; text-align: center; font-size: 14px; line-height: 1.35; font-variant-numeric: tabular-nums; }
   .cell b { display: block; font-size: 18px; }
+  .cell { min-width: 0; } .cell .who { display: block; font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-top: 2px; }
+  .cell.noline { outline: 2px dashed var(--axis); outline-offset: -2px; } .cell.noline .who { font-weight: 700; }
+  .count { margin: -4px 0 10px; color: var(--ink2); font-size: 14px; }
   .whole { width: 100%; min-height: 60px; border: 0; border-radius: 16px; background: var(--sky); color: var(--sky-ink); font-weight: 700; font-size: 17px; margin: 16px 0 0; }
   .toast { position: fixed; left: 50%; bottom: 84px; transform: translateX(-50%); z-index: 9; width: max-content; max-width: calc(100vw - 32px); background: var(--go); color: #fff; font-weight: 600; padding: 12px 18px; border-radius: 24px; }
   .takeBox { text-align: center; } .takeBox h2 { margin: 0; font-size: 20px; } .takeBox .big { font-size: 40px; font-weight: 700; margin: 4px 0; font-variant-numeric: tabular-nums; }
@@ -313,6 +316,8 @@ function startApp(D, api, keep) {
   var idOf = function (r) { return r.s + '|' + r.no; };
   var fullNo = function (r) { return (r.s ? r.s + '-' : '') + r.no; };
   var isOld = function (r, p) { return !!r.left && p.id <= r.left; }; // บิลของผู้เช่าเก่า
+  /** ใครรับบิลของห้องนี้: ชื่อไลน์ / ไม่มีไลน์ · บิลของผู้เช่าเก่าไม่เอาชื่อคนใหม่ไปใส่ */
+  var whoOf = function (r, p) { return isOld(r, p) ? 'ผู้เช่าเก่า' : r.line ? '💬 ' + (r.ln || 'ผูกไลน์แล้ว') : 'ไม่มีไลน์'; };
   var satang = function (n) { return Math.round(n * 100) / 100; };
 
   function elecSum(rooms, period) {
@@ -460,7 +465,7 @@ function startApp(D, api, keep) {
     var act = function (what, val, done) {
       var y = scrollY;
       if (!api) { // หน้าตัวอย่าง
-        if (what === 'out') { r.vac = r.off = true; r.line = r.cash = false; r.left = D.periods[0].id; } else { r.cash = what === 'in' || val; if (what === 'in') r.vac = r.off = false; }
+        if (what === 'out') { r.vac = r.off = true; r.line = r.cash = false; r.ln = ''; r.left = D.periods[0].id; } else { r.cash = what === 'in' || val; if (what === 'in') r.vac = r.off = false; }
         draw(); scrollTo(0, y); toast(done + ' (ตัวอย่าง)'); manage(r); return;
       }
       no.disabled = true; [].forEach.call(box.querySelectorAll('button'), function (b) { b.disabled = true; });
@@ -478,7 +483,7 @@ function startApp(D, api, keep) {
     };
     var home = function () {
       $('roomName').textContent = 'ห้อง ' + r.no; msg(''); box.textContent = ''; ok.hidden = true;
-      $('roomInfo').textContent = siteOf(r.s).name + ' · ' + (r.vac ? 'ห้องว่าง รอผู้เช่าใหม่' : (r.line ? 'ผูกไลน์แล้ว' : 'ยังไม่ผูกไลน์') + (r.cash ? ' · จ่ายเงินสดประจำ' : ''));
+      $('roomInfo').textContent = siteOf(r.s).name + ' · ' + (r.vac ? 'ห้องว่าง รอผู้เช่าใหม่' : (r.line ? 'ไลน์: ' + (r.ln || 'ผูกแล้ว') : 'ไม่มีไลน์') + (r.cash ? ' · จ่ายเงินสดประจำ' : ''));
       no.textContent = 'ปิด'; no.onclick = function () { dlg.close(); };
       if (!r.line) {
         if (siteOf(r.s).oa) {
@@ -1043,13 +1048,14 @@ function startApp(D, api, keep) {
       if (ok.length) { var w = el('button', 'whole', '📊 สรุปรวม' + (st.site === null ? 'ทุกที่' : ' ' + siteOf(st.site).name)); w.type = 'button'; w.onclick = see('*'); box.append(w); }
       D.sites.forEach(function (s) {
         var rs = rooms.filter(function (r) { return r.s === s.id; }); if (!rs.length) return;
-        var g = el('div', 'grid');
+        var g = el('div', 'grid'), no = 0;
         rs.forEach(function (r) {
           var b = r.b[st.period], c = el('button', 'cell s-' + b.st); c.type = 'button';
-          c.setAttribute('aria-label', 'ห้อง ' + r.no + ' ' + NAME[b.st] + (b.st === 'none' ? '' : ' ' + money(b.t) + ' บาท'));
-          c.append(el('b', '', r.no), ICON[b.st] + ' ' + (b.st === 'none' ? 'ไม่ครบ' : money(b.t))); c.onclick = see(idOf(r)); g.append(c);
+          if (!r.line && !isOld(r, p)) { c.classList.add('noline'); no++; }
+          c.setAttribute('aria-label', 'ห้อง ' + r.no + ' ' + NAME[b.st] + (b.st === 'none' ? '' : ' ' + money(b.t) + ' บาท') + ' ' + whoOf(r, p).replace('💬', 'ไลน์'));
+          c.append(el('b', '', r.no), ICON[b.st] + ' ' + (b.st === 'none' ? 'ไม่ครบ' : money(b.t)), el('span', 'who', whoOf(r, p))); c.onclick = see(idOf(r)); g.append(c);
         });
-        box.append(el('h2', '', s.name), g);
+        box.append(el('h2', '', s.name), el('p', 'count', no ? 'ไม่มีไลน์ ' + no + ' จาก ' + rs.length + ' ห้อง (กรอบเส้นประ)' : 'มีไลน์ครบทุกห้อง'), g);
       });
       var k = el('div', 'pills'); k.style.marginTop = '16px'; var x = paySum(rooms, st.period);
       ORDER.forEach(function (o) { if (x[o].n) k.append(pill(o)); }); box.append(k);
