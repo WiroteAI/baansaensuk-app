@@ -6,7 +6,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data: blob:; connect-src https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'none'">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="บ้านแสนสุข">
@@ -16,6 +16,13 @@
 // ลิงก์: app.html#<รหัสการติดตั้ง>.<คีย์แอป>
 var LINK = /^#([A-Za-z0-9_-]{20,120})\.([A-Za-z0-9]{16,64})$/.exec(location.hash) || [];
 if (window.top !== window.self) { LINK = []; document.documentElement.hidden = true; } // กันเว็บอื่นเอาหน้านี้ไปซ้อนหลอกให้ใส่รหัส
+// มือถือจำหน้าเก่าไว้ได้ 10 นาที: เปิดแอปแล้วถามเว็บว่ามีหน้าใหม่กว่านี้ไหม มีก็โหลดใหม่เอง (ครั้งเดียวต่อรุ่น และเฉพาะตอนยังไม่เริ่มใส่รหัส)
+var BUILD = '660af0d84593';
+if (window.top === window.self) fetch(location.pathname, { cache: 'reload', credentials: 'omit' }).then(function (x) { return x.ok ? x.text() : ''; }).then(function (t) {
+  var m = /var BUILD = '([0-9a-f]{12})'/.exec(t), pin = document.getElementById('pin'), app = document.getElementById('app');
+  if (!m || m[1] === BUILD || !app || !app.hidden || (pin && pin.value) || sessionStorage.getItem('build') === m[1]) return;
+  sessionStorage.setItem('build', m[1]); location.reload();
+}).catch(function () { /* ถามไม่ได้ก็ใช้หน้าที่มีอยู่ */ });
 // แทน google.script.run ของ Apps Script ด้วยการเรียกบอทตรงๆ (text/plain = ไม่ต้องขออนุญาตข้ามเว็บก่อน)
 var google = { script: { get run() {
   var ok, bad, r = { withSuccessHandler: function (f) { ok = f; return r; }, withFailureHandler: function (f) { bad = f; return r; } };
